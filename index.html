@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Staff Profile - مستشفى العربي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f5a5f">
 <style>
 :root{box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eef4f4;--card:#fff;--tx:#17313a;--mut:#5f7780;--pri:#0f5a5f;--pri2:#14707a;--bd:#d5e3e4;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--sh:0 2px 10px rgba(15,90,95,.08)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1a1d;--card:#182428;--tx:#e6f0f1;--mut:#8fa6ab;--pri:#2fb3ac;--pri2:#1f8f8f;--bd:#27393d;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--sh:none}}
@@ -162,6 +164,25 @@ nav button{font-size:12px;padding:10px 0}
 .pl2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}.pl2 .chip{padding:8px 4px;font-size:12.5px;border-radius:12px;text-align:center;line-height:1.35}
 .tq{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-bottom:8px}.tq .chip{padding:10px 6px;font-size:14px;text-align:center}
 .tn{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tn .chip{padding:10px 8px;font-size:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.ln{display:flex;gap:6px;align-items:flex-start;margin-top:6px;padding:7px 10px;border-radius:10px;font-size:13.5px;line-height:1.6}
+.ln.n{background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.35)}
+.ln.p{background:rgba(22,163,74,.10);border:1px solid rgba(22,163,74,.4)}
+.ln small{color:var(--mut)}
+.lni{flex:none;font-size:12px;line-height:1.9}
+.gxs{display:flex;flex-direction:column;gap:12px;margin-bottom:10px}
+.gx{border:1.5px solid var(--bd);border-radius:16px;padding:10px;background:var(--card)}
+.gx.w{border-color:#0e7490}.gx.r{border-color:#7c6bd6}
+.gh{font-weight:800;text-align:center;margin-bottom:8px;font-size:14px}
+.gx.w .gh{color:#0e7490}.gx.r .gh{color:#6d5bd0}
+.gp{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.gp .gc{width:calc(33.333% - 6px)}
+.gc{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:14px;padding:9px 4px;font:inherit;font-size:12px;line-height:1.3;text-align:center}
+.gi{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:rgba(14,116,144,.13)}
+.gx.r .gi{background:rgba(124,107,214,.15)}
+.gc.on{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:700}
+.gc.on .gi{background:rgba(255,255,255,.24)}
+.pl2{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))!important}
 </style>
 </head>
 <body>
@@ -759,8 +780,9 @@ const TMC=[
 {k:'tip',g:'w',t:'🩺 Nursing Tips',h:'🩺 نصيحة تمريضية'}];
 TMC.forEach(m=>m.from=[m.k]);
 function grpBoxes(cur,kind,cnt){
- const bx=(g,t)=>`<div class="gbx ${g}"><div class="bh">${t}</div><div class="pl">${TMC.filter(z=>z.g==g).map(z=>`<button class="chip ${cur==z.k?'on':''}" onclick="${kind=='t'?`tmc='${z.k}';tmsub=''`:`gcat='${z.k}';gsub=''`};render()">${z.t}${cnt&&cnt(z.k)?' ('+cnt(z.k)+')':''}</button>`).join('')}</div></div>`;
- return`<div class="g2c">${bx('w','💼 العمل (Work)')}${bx('r','🤲 الأدعية والأذكار')}</div>`}
+ const sp=t=>{const m=t.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*([\s\S]*)$/u);return m?[m[1],m[2]]:['',t]};
+ const bx=(g,t)=>`<div class="gx ${g}"><div class="gh">${t}</div><div class="gp">${TMC.filter(z=>z.g==g).map(z=>{const p=sp(z.t);return`<button class="gc ${cur==z.k?'on':''}" onclick="${kind=='t'?`tmc='${z.k}';tmsub=''`:`gcat='${z.k}';gsub=''`};render()"><span class="gi">${p[0]}</span><span>${p[1]}${cnt&&cnt(z.k)?' ('+cnt(z.k)+')':''}</span></button>`}).join('')}</div></div>`;
+ return`<div class="gxs">${bx('r','🤲 الأدعية والأذكار')}${bx('w','💼 العمل (Work)')}</div>`}
 function greetBox(){
  const m=TMC.find(z=>z.k==gcat)||TMC[0],c=CT[m.k],subs=c.s.length>1?`<div class="pl2"><button class="chip ${!gsub?'on':''}" onclick="gsub='';render()">الكل</button>${c.s.map(s=>`<button class="chip ${gsub==s.k?'on':''}" onclick="gsub='${s.k}';render()">${esc(s.t)}</button>`).join('')}</div>`:'';
  let it='';c.s.forEach(s=>{if(!gsub||gsub==s.k)s.i.forEach((x,n)=>{it+=itemBtn(m.k+'.'+s.k+'.'+n,x,false,'insC')})});
@@ -1038,13 +1060,13 @@ function cpy(){const s=S.staff.find(x=>x.id==rp);if(!s)return;const x=repText(s,
 function cpy2(x){try{const a=document.createElement('textarea');a.value=x;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();tell(ok?'تم نسخ التقرير ✓':'مقدرتش أنسخ، استخدم زرار واتساب')}catch(e){tell('مقدرتش أنسخ، استخدم زرار واتساب')}}
 function goto(d,id){cd=d;tab='day';pick(id)}
 function log(){
- const ds=[...new Set(S.att.concat(S.ev).map(r=>r.date))].sort().reverse().filter(d=>!lmon||d.startsWith(lmon)).slice(0,lmon?400:31);
- if(!ds.length)return logSel()+'<div class="card empty">لسه مفيش سجل. أي حضور أو تقييم هتسجله هيظهر هنا يوم بيوم</div>';
+ const ds=[...new Set(S.att.concat(S.ev,S.notes).map(r=>r.date))].sort().reverse().filter(d=>!lmon||d.startsWith(lmon)).slice(0,lmon?400:31);
+ if(!ds.length)return logSel()+'<div class="card empty">لسه مفيش سجل. أي حضور أو تقييم أو ملاحظة هتسجلها هتظهر هنا يوم بيوم</div>';
  return logSel()+'<div class="sub" style="margin:4px 4px 8px">اضغط على أي زميل لتعديل أو مسح تسجيله</div>'+ds.map(d=>{
-  const ids=[...new Set(S.att.concat(S.ev).filter(r=>r.date==d).map(r=>r.sid))];
+  const ids=[...new Set(S.att.concat(S.ev,S.notes).filter(r=>r.date==d).map(r=>r.sid))];
   return`<div class="card"><div class="dh">${AR(d,{weekday:'long',day:'numeric',month:'long'})}</div>${ids.map(id=>{
-   const s=S.staff.find(x=>x.id==id);if(!s)return'';const a=rec(id,d),e=evr(id,d);
-   return`<div class="lr" onclick="goto('${d}',${id})">${av(s)}<div style="flex:1"><b>${esc(s.name)}</b><div class="bd">${a?`<span class="b ${a.a}">${alab(a)}</span>${a.d?`<span class="b ${a.d=='ok'?'ok':'perm'}">${dlab(a)}</span>`:''}`:'<span class="b n">بدون حضور</span>'}</div></div><b>${e&&e.r.length>=17?mean(e.r.filter(v=>v>0)).toFixed(1)+'/5':'—'}</b><button class="btn del" onclick="event.stopPropagation();askDel('${d}',${id})">🗑️</button></div>`}).join('')}</div>`}).join('');
+   const s=S.staff.find(x=>x.id==id);if(!s)return'';const a=rec(id,d),e=evr(id,d),nts=S.notes.filter(n=>n.sid==id&&n.date==d),has=!!(a||e);
+   return`<div class="lr" onclick="${has?`goto('${d}',${id})`:`openP(${id})`}">${av(s)}<div style="flex:1"><b>${esc(s.name)}</b><div class="bd">${a?`<span class="b ${a.a}">${alab(a)}</span>${a.d?`<span class="b ${a.d=='ok'?'ok':'perm'}">${dlab(a)}</span>`:''}`:(nts.length?'':'<span class="b n">بدون حضور</span>')}</div>${nts.map(n=>`<div class="ln ${n.ty=='pos'?'p':'n'}"><span class="lni">${n.ty=='pos'?'➕':'➖'}</span><span>${esc(n.text).replace(/\n/g,'<br>')}${n.sent?' <small>✓ تم إبلاغه</small>':''}</span></div>`).join('')}</div>${has?`<b>${e&&e.r.length>=17?mean(e.r.filter(v=>v>0)).toFixed(1)+'/5':'—'}</b><button class="btn del" onclick="event.stopPropagation();askDel('${d}',${id})">🗑️</button>`:''}</div>`}).join('')}</div>`}).join('');
 }
 const ROLES=['تمريض','مساعد تمريض','فني','إداري'];
 const roleOpts=r=>ROLES.map(x=>`<option ${x==r?'selected':''}>${x}</option>`).join('');
@@ -1121,5 +1143,5 @@ function delS(id){ask('حذف الزميل وكل بياناته (الحضور �
 })();
 render();
 </script>
-</body>
+<script>if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>
 </html>
