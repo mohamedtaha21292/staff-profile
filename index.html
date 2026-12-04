@@ -183,6 +183,10 @@ nav button{font-size:12px;padding:10px 0}
 .gx.r .gi{background:rgba(124,107,214,.15)}
 .gc.on{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:700}
 .gc.on .gi{background:rgba(255,255,255,.24)}
+.p3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.p3 .gc{width:auto;min-height:74px;padding:8px 3px;font-size:11.5px;justify-content:center}
+.gc.pt.enc .gi{background:rgba(22,163,74,.15)}.gc.pt.pts .gi{background:rgba(220,38,38,.12)}
+
 .pl2{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))!important}
 </style>
 </head>
@@ -378,6 +382,10 @@ function bkRestore(){const v=($('bk').value||'').trim();if(!v)return tell('أل�
  let o;try{o=JSON.parse(v)}catch(e){return tell('النص ده مش نسخة صحيحة')}
  if(!o||!Array.isArray(o.staff)||!Array.isArray(o.att))return tell('النص ده مش نسخة صحيحة');
  ask('استرجاع النسخة؟ هتحل محل كل البيانات الحالية.',()=>{o.ev=o.ev||[];o.notes=o.notes||[];o.pts=o.pts||S.pts;o.enc=o.enc||S.enc;S=o;save();cur=null;pf=null;render()},'نعم، استرجع')}
+const PSH=[[/الغياب/,'الغياب بدون إذن'],[/الراقي/,'تعامل راقي'],[/الإبلاغ الفوري/,'الإبلاغ عن عطل'],[/دقتك/,'دقة التوثيق'],[/الحضور والانصراف/,'الحضور والانصراف'],[/مواعيد العمل|انضباط/,'الانضباط'],[/التأخر/,'التأخر'],[/الزي/,'الزي والمظهر'],[/العدوى/,'مكافحة العدوى'],[/تجهيز الغرفة|تجهيزك/,'تجهيز الغرف'],[/التسجيل|التوثيق/,'التوثيق'],[/نظافة/,'النظافة والترتيب'],[/ترك مكان/,'ترك المكان'],[/عطل|الأجهزة/,'الأجهزة والأعطال'],[/العهدة/,'العهدة'],[/التسلسل|التعليمات/,'التسلسل الإداري'],[/سوء/,'سوء التعامل'],[/المرضى|ذويهم|الراقي/,'التعامل مع المرضى'],[/تعاونك|الفريق/,'التعاون'],[/استعدادك|المساعدة/,'روح المساعدة'],[/مبادرتك/,'المبادرة'],[/ممتاز/,'أداء ممتاز'],[/ملحوظ/,'تحسّن ملحوظ'],[/ضغط/,'جهد وقت الضغط'],[/واضح/,'مجهود واضح'],[/المتميز/,'مجهود متميز'],[/بارك الله/,'بارك الله فيك']];
+function pshort(p){const m=PSH.find(x=>x[0].test(p));if(m)return m[1];const t=p.replace(/\p{Extended_Pictographic}\uFE0F?/gu,'').trim().split(/\s+/);return t.slice(0,3).join(' ')+(t.length>3?'…':'')}
+function pico(p,k){const m=[...p.matchAll(/\p{Extended_Pictographic}\uFE0F?/gu)];return m.length?m[m.length-1][0]:(k=='enc'?'✨':'📌')}
+function ptile(k,i,p){return`<button class="gc pt ${k}" title="${esc(p)}" onclick="${ptEd?`delPt('${k}',${i})`:`insP('${k}',${i})`}"><span class="gi">${ptEd?'✕':pico(p,k)}</span><span>${esc(pshort(p))}</span></button>`}
 function insP(k,i){const p=(S[k]||[])[i];if(!p)return;nty=k=='enc'?'pos':'neg';const v=mfree;mfree=(v&&!v.endsWith('\n')?v+'\n':v)+'• '+p+'\n';render();const a=$('mf');if(a){try{a.scrollIntoView({block:'center'})}catch(e){}}}
 function addPt(k){const v=($('np2').value||'').trim();if(!v)return;(S[k]=S[k]||[]).push(autoPe(v,k));save();render()}
 function delPt(k,i){ask('مسح هذه الجملة؟',()=>{S[k].splice(i,1);save();render()})}
@@ -810,6 +818,49 @@ str:{t:'🧘 Stress Management',e:'Stress Management',s:[{k:'a',t:'إدارة ا
 ['لو حسيت بإرهاق شديد، كلّم مسؤولك قبل ما يأثر على المرضى أو على صحتك 💚','','',''],
 ['بعد يوم صعب، اتكلموا كفريق وخدوا الدرس منه من غير لوم 🌿','','','']]}]}
 });
+Object.assign(CT,{
+eng:{t:'🌐 English Phrases',e:'English Phrases',s:[{k:'a',t:'عبارات إنجليزي للتمريض',i:[
+['Hello, I am your nurse today. How are you feeling? (أهلًا، أنا الممرض/ة بتاعك النهارده. حاسس بإيه؟)','','',''],
+['Please tell me your full name and date of birth. (من فضلك قولي اسمك بالكامل وتاريخ ميلادك)','','',''],
+['Are you allergic to any medication? (عندك حساسية من أي دواء؟)','','',''],
+['Have you been fasting since midnight? (صايم من قبل نص الليل؟)','','',''],
+['Please lie on your left side and relax. (من فضلك نام على جنبك الشمال واسترخي)','','',''],
+['The procedure will take about 20 minutes. (الإجراء هياخد حوالي 20 دقيقة)','','',''],
+['Please do not eat or drink for one hour after the procedure. (ما تاكلش ولا تشرب ساعة بعد الإجراء)','','',''],
+['Call us immediately if you feel severe pain or bleeding. (كلمنا فورًا لو حسيت بألم شديد أو نزيف)','','','']]}]},
+doc:{t:'✍️ Documentation',e:'Documentation & Charting',s:[{k:'a',t:'التوثيق والتسجيل',i:[
+['وثّق كل إجراء في وقته: الوقت، الإجراء، ورد فعل المريض ✍️','','',''],
+['اكتب بخط واضح ومعلومات دقيقة، وما تستخدمش اختصارات غير معتمدة 📝','','',''],
+['لو غلطت في التسجيل، اشطب بخط واحد ووقّع وأضف التاريخ؛ ما تمسحش ولا تغطي ✅','','',''],
+['سجّل أرقام الأجهزة وخطوات إعادة المعالجة لكل منظار عشان التتبع 🔬','','',''],
+['التوثيق اللي ما اتكتبش يعتبر ما اتعملش؛ سجّل أول بأول 📋','','',''],
+['اتأكد إن بيانات المريض مطابقة في كل ورقة قبل الإجراء 🆔','','',''],
+['سجّل الحساسية والأدوية الحالية بوضوح في ملف المريض 💊','','','']]}]},
+emg:{t:'🚨 Emergency Readiness',e:'Emergency Readiness',s:[{k:'a',t:'الاستعداد للطوارئ',i:[
+['اعرف مكان عربة الطوارئ والأكسجين وجهاز الشفط، وتأكد إنها جاهزة كل شيفت 🚨','','',''],
+['اتدرب على الإنعاش القلبي الرئوي (CPR) باستمرار، فالدقائق الأولى بتفرق 🫀','','',''],
+['لو مريض حالته اتدهورت، بلّغ الطبيب فورًا وفعّل نظام الاستدعاء ⏱️','','',''],
+['اعرف طريق الإخلاء ومكان طفايات الحريق ومخارج الطوارئ 🔥','','',''],
+['راقب العلامات الحيوية قبل وأثناء وبعد الإجراء، وبلّغ عن أي تغيير 📈','','',''],
+['اعرف خطوات التعامل مع ثقب أو نزيف أثناء المنظار وجهّز المستلزمات لها 🩸','','',''],
+['اتأكد إن أدوية الطوارئ سليمة وصلاحيتها سارية 💉','','','']]}]},
+eth:{t:'🔒 Ethics & Privacy',e:'Ethics & Confidentiality',s:[{k:'a',t:'الأخلاقيات والخصوصية',i:[
+['سرّية بيانات المريض أمانة؛ ما تتكلمش عن حالة قدام اللي ملوش علاقة 🔒','','',''],
+['ما تصورش مرضى ولا ملفاتهم بموبايلك الشخصي 📵','','',''],
+['احترم خصوصية المريض وكرامته أثناء كل إجراء 🛡️','','',''],
+['خد موافقة المريض المستنيرة قبل أي إجراء، واتأكد إنه فاهم 🗣️','','',''],
+['عامل كل المرضى بالعدل بدون تمييز في الجنس أو الدين أو المستوى 🤝','','',''],
+['بلّغ عن أي خطأ أو كاد يحصل بشفافية؛ الهدف التعلم مش اللوم 📣','','',''],
+['ما تقبلش هدايا أو مصالح تأثر على قراراتك المهنية ⚖️','','','']]}]},
+hov:{t:'🔄 Handover SBAR',e:'Handover SBAR',s:[{k:'a',t:'التسليم والاستلام (SBAR)',i:[
+['استخدم SBAR في التسليم: الموقف، الخلفية، التقييم، التوصية 🔄','','',''],
+['S (الموقف): اذكر اسم المريض والإجراء والمشكلة الحالية باختصار 🗣️','','',''],
+['B (الخلفية): الحساسية، الأمراض المزمنة، الأدوية، وآخر وجبة 📋','','',''],
+['A (التقييم): العلامات الحيوية وحالة المريض بعد الإجراء 📈','','',''],
+['R (التوصية): اللي لازم يتعمل والمتابعة المطلوبة ✅','','',''],
+['سلّم وجهًا لوجه وبهدوء، واسأل المستلم لو فيه أي استفسار 👂','','',''],
+['ما تسيبش مكانك قبل ما المستلم يؤكد إنه فاهم كل حاجة 🤝','','','']]}]}
+});
 const TMC=[
 {k:'dua',g:'r',t:'🤲 أدعية',h:'🤲 دعاء اليوم'},
 {k:'sm',g:'r',t:'🌅 صباح ومساء',h:'🌅 ذكر الصباح والمساء'},
@@ -828,7 +879,12 @@ const TMC=[
 {k:'att',g:'w',t:'⏰ Attendance',h:'⏰ الالتزام بالمواعيد (Attendance)'},
 {k:'inf',g:'w',t:'🧼 Infection Control',h:'🧼 مكافحة العدوى (Infection Control)'},
 {k:'pex',g:'w',t:'💙 Patient Experience',h:'💙 تجربة المريض (Patient Experience)'},
-{k:'str',g:'w',t:'🧘 Stress Management',h:'🧘 إدارة الضغط (Stress Management)'}];
+{k:'str',g:'w',t:'🧘 Stress Management',h:'🧘 إدارة الضغط (Stress Management)'},
+{k:'eng',g:'w',t:'🌐 English Phrases',h:'🌐 عبارات إنجليزي (English)'},
+{k:'doc',g:'w',t:'✍️ Documentation',h:'✍️ التوثيق والتسجيل (Documentation)'},
+{k:'emg',g:'w',t:'🚨 Emergency',h:'🚨 الاستعداد للطوارئ (Emergency)'},
+{k:'eth',g:'w',t:'🔒 Ethics & Privacy',h:'🔒 الأخلاقيات والخصوصية (Ethics)'},
+{k:'hov',g:'w',t:'🔄 Handover SBAR',h:'🔄 التسليم والاستلام (SBAR)'}];
 TMC.forEach(m=>m.from=[m.k]);
 function grpBoxes(cur,kind,cnt){
  const sp=t=>{const m=t.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*([\s\S]*)$/u);return m?[m[1],m[2]]:['',t]};
@@ -1154,7 +1210,7 @@ function profile(){
  <div class="row" style="margin-top:8px;align-items:center"><span class="sub" style="flex:none">النوع:</span><button class="chip ${nty=='neg'?'on':''}" onclick="nty='neg';render()">➖ سلبية</button><button class="chip ${nty=='pos'?'on':''}" onclick="nty='pos';render()">➕ إيجابية</button></div>
  <div class="row" style="margin-top:10px"><button class="btn sm" style="margin:0" onclick="saveNote()">💾 حفظ كملاحظة</button><button class="btn sm" style="margin:0" onclick="makeMsg()">🖼️ صورة</button><button class="btn sm" style="margin:0" onclick="makeTxt()">💬 نص</button></div>
  <button class="mini" style="margin-top:8px;width:100%" onclick="mfree='';render()">🧹 مسح النص</button>
- <div class="bx2"><div class="bx pos"><div class="bh">🌟 الإيجابي 💪</div>${S.enc.map((p,i)=>ptEd?`<button class="chip" onclick="delPt('enc',${i})">✕ ${esc(p)}</button>`:`<button class="chip enc" onclick="insP('enc',${i})">${esc(p)}</button>`).join('')}</div><div class="bx neg"><div class="bh">السلبي</div>${S.pts.map((p,i)=>ptEd?`<button class="chip" onclick="delPt('pts',${i})">✕ ${esc(p)}</button>`:`<button class="chip neg" onclick="insP('pts',${i})">${esc(p)}</button>`).join('')}</div></div>
+ <div class="bx pos" style="margin-top:12px"><div class="bh">🌟 الإيجابي 💪</div><div class="p3">${S.enc.map((p,i)=>ptile('enc',i,p)).join('')}</div></div><div class="bx neg" style="margin-top:10px"><div class="bh">السلبي</div><div class="p3">${S.pts.map((p,i)=>ptile('pts',i,p)).join('')}</div></div>
  ${greetBox()}
  <div class="row" style="margin-top:10px"><input id="np2" placeholder="أضف جملة جاهزة جديدة"><button class="btn sm" style="flex:none;width:auto;padding:0 12px;margin:0" onclick="addPt('enc')">➕</button><button class="btn sm" style="flex:none;width:auto;padding:0 12px;margin:0;background:var(--bad)" onclick="addPt('pts')">➖</button></div>
  <div class="sub" style="margin-top:4px">➕ للإيجابي · ➖ للسلبي</div>
