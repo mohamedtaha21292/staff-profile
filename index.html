@@ -221,6 +221,12 @@ if(!S.ord4){
 }
 if(!S.ord5){S.staff.forEach(s=>{if(s.role=='طبيب'||s.role=='أخصائي')s.role='تمريض'});S.ord5=1;save()}
 if(!S.ord6){S.enc=(S.enc||[]).map(p=>autoPe(p,'enc'));S.pts=(S.pts||[]).map(p=>autoPe(p,'pts'));S.ord6=1;save()}
+if(!S.ord7){
+ const addP=(k,l)=>{S[k]=S[k]||[];l.forEach(t=>{const core=t.replace(/\s*\p{Extended_Pictographic}\uFE0F?$/u,'');if(!S[k].some(p=>p.indexOf(core)>=0))S[k].push(t)})};
+ addP('pts',['الغياب عن العمل بدون إذن ⛔']);
+ addP('enc',['التزامك بالحضور والانصراف في المواعيد محل تقدير 🕒','شكرًا على استعدادك للمساعدة وتحمّلك للمسؤولية 🙌','تجهيزك للغرف والأجهزة قبل الحالات ساعد على سير القائمة بسلاسة 🏥','دقتك في التسجيل والتوثيق ملحوظة وتستحق الشكر 📝','تعاملك الراقي مع المرضى ترك أثرًا طيبًا عندهم 💙','مبادرتك لحل المشكلات دون انتظار تعليمات نقدّرها 🌟','حرصك على نظافة وترتيب مكان العمل مثال للجميع 🧹','التزامك بالزي الرسمي والمظهر العام يشرّف القسم 👔','جهد مميز في أيام الضغط، بارك الله فيك 💪']);
+ S.ord7=1;save();
+}
 function autoPe(p,k){
  if(/\p{Extended_Pictographic}/u.test(p))return p;
  const T=[[/سوء/,'⚠️'],[/مواعيد|الحضور|التأخر|انضباط/,'⏰'],[/الزي|المظهر/,'👔'],[/العدوى/,'🧼'],[/التسجيل|التوثيق/,'📝'],[/الغرفة/,'🏥'],[/نظافة|ترتيب/,'🧹'],[/ترك مكان/,'🚪'],[/عطل|مستلزمات|الأجهزة|صيانة/,'🛠️'],[/العهدة/,'📦'],[/المرضى|ذويهم/,'💙'],[/التعاون|تعاون|الفريق|زملاء/,'🤝'],[/تسلسل|التعليمات/,'📌'],[/توفيق|بارك/,'🌷']];
@@ -386,7 +392,12 @@ function buildL(){
  if(un.length){L.push('#h:ملاحظات');un.forEach(n=>L.push('• '+AR(n.date,{day:'numeric',month:'long'})+': '+n.text.replace(/\n/g,' — ')))}
  if(txt)txt.split('\n').forEach(l=>{l=l.trim();if(l)L.push(l.startsWith('•')?l:'¶'+l)});
  if(!L.length){tell('اكتب رسالة أو اختار جملة جاهزة الأول');return null}
- return{s,L,ids:un.map(n=>n.id)}}
+ const ids=un.map(n=>n.id);
+ if(txt){const cl=txt.split('\n').map(l=>l.trim().replace(/^•\s*/,'')).filter(Boolean).join('\n'),dd=msgD||D();
+  let nn=S.notes.find(n=>n.sid==pf&&n.date==dd&&n.text==cl&&(n.ty||'neg')==nty);
+  if(!nn){nn={id:Date.now(),sid:pf,date:dd,text:cl,sent:false,ty:nty};S.notes.push(nn);save()}
+  if(!ids.includes(nn.id))ids.push(nn.id)}
+ return{s,L,ids}}
 function makeMsg(){const b=buildL();if(!b)return;mkImg('رسالة من إدارة قسم المناظير',b.s,b.L,b.ids,msgD||D(),msgT)}
 function makeTxt(){const b=buildL();if(!b)return;showTxt(b.s,msgText('رسالة من إدارة قسم المناظير',b.s,b.L,msgD||D(),msgT),b.ids)}
 function saveNote(){const s=S.staff.find(x=>x.id==pf);if(!s)return;const txt=(mfree||'').trim();if(!txt)return tell('اكتب الملاحظة الأول أو اختار جملة جاهزة');
@@ -761,13 +772,48 @@ dev:{t:'📚 Professional Development',e:'Professional Development',s:[{k:'a',t:
 ['استعد للاعتماد (GAHAR / JCI) بالمعرفة اليومية بالسياسات مش بالمراجعة الأخيرة 🏅','','',''],
 ['اهتم بصحتك النفسية والجسدية؛ ممرض بصحة جيدة بيقدّم رعاية أفضل 💚','','','']]}]}
 });
+Object.assign(CT,{
+att:{t:'⏰ Attendance & Punctuality',e:'Attendance & Punctuality',s:[{k:'a',t:'الالتزام بالمواعيد',i:[
+['الحضور في الميعاد جزء من الأمانة؛ زميلك مستني تسليم منك ⏰','','',''],
+['لو هتتأخر أو تغيب، بلّغ المسؤول بدري عشان نرتب البديل 📞','','',''],
+['الانصراف قبل الميعاد من غير تسليم بيسيب المريض بدون رعاية كاملة 🚪','','',''],
+['الغياب بدون إذن بيحمّل زملائك ضغط زيادة ويأثر على سلامة المرضى ⚠️','','',''],
+['اتفق على تبديل الشيفت مع زميلك واعتمده من المسؤول قبلها ✅','','',''],
+['ابدأ يومك قبل بداية الشيفت بدقايق، عشان تستلم وتجهّز براحة 🕒','','',''],
+['الالتزام بالمواعيد بيتحسب لك في التقييم وبيبني ثقة الفريق فيك 🌟','','',''],
+['الاستئذان من المسؤول أولًا، وبعدها ترك مكان العمل، مش العكس 🤝','','','']]}]},
+inf:{t:'🧼 Infection Control',e:'Infection Control',s:[{k:'a',t:'مكافحة العدوى',i:[
+['نظافة اليدين قبل وبعد كل مريض هي أبسط وأقوى وسيلة للوقاية 🧼','','',''],
+['البس معدات الوقاية المناسبة للإجراء وغيّرها بين الحالات 🧤','','',''],
+['اتبع خطوات إعادة معالجة المنظار بالترتيب وسجّلها لكل جهاز 🔬','','',''],
+['نظّف الأسطح بين المرضى بالمطهر المعتمد والتزم بزمن التماس 🧽','','',''],
+['افصل النفايات الطبية في أكياسها الصحيحة وما تملاش الحاويات فوق حدها 🗑️','','',''],
+['أي وخزة إبرة أو تعرض لسوائل، بلّغ فورًا واتبع بروتوكول التعرض ⚠️','','',''],
+['حافظ على تاريخ صلاحية المطهرات وسجّل تخفيفها وتغييرها 📋','','',''],
+['مكافحة العدوى مسؤولية كل فرد في القسم مش مسؤولية فريق واحد 🤝','','','']]}]},
+pex:{t:'💙 Patient Experience',e:'Patient Experience',s:[{k:'a',t:'تجربة المريض',i:[
+['عرّف نفسك للمريض وابتسم؛ أول 30 ثانية بتحدد انطباعه عن القسم 💙','','',''],
+['اشرح الإجراء بكلمات بسيطة وطمّنه قبل ما تبدأ 🗣️','','',''],
+['احترم خصوصية المريض وغطّيه وأغلق الستارة أثناء التجهيز 🛡️','','',''],
+['المريض القلقان محتاج صبر؛ اسمع له بدون استعجال 👂','','',''],
+['نادِ المريض باسمه وراجع بياناته قبل أي إجراء ✅','','',''],
+['بعد الإجراء اشرح له التعليمات والعلامات اللي تستدعي الرجوع للمستشفى 📋','','',''],
+['اهتم بذويه واديهم المعلومة المناسبة عن مكان الانتظار والموعد المتوقع 🤲','','',''],
+['شكوى المريض فرصة تحسين؛ سجّلها وبلّغها بدل ما تتجاهلها 📝','','','']]}]},
+str:{t:'🧘 Stress Management',e:'Stress Management',s:[{k:'a',t:'إدارة الضغط',i:[
+['خد نفس عميق قبل الرد وقت الضغط؛ القرار الهادي أحسن من القرار السريع 🧘','','',''],
+['قسّم المهام وقت الزحمة وابدأ بالأهم، وما تحاولش تعمل كل حاجة مرة واحدة 📝','','',''],
+['اطلب المساعدة بدري؛ طلب الدعم قوة مش ضعف 🤝','','',''],
+['خدوا فترات الراحة المقررة، الجسم المرهق بيغلط أكتر ☕','','',''],
+['الكلمة الطيبة بين الزملاء وقت التعب بتفرّق جدًا 💬','','',''],
+['سيب مشاكل الشغل في الشغل واهتم بنومك وأكلك وأسرتك 🏡','','',''],
+['لو حسيت بإرهاق شديد، كلّم مسؤولك قبل ما يأثر على المرضى أو على صحتك 💚','','',''],
+['بعد يوم صعب، اتكلموا كفريق وخدوا الدرس منه من غير لوم 🌿','','','']]}]}
+});
 const TMC=[
 {k:'dua',g:'r',t:'🤲 أدعية',h:'🤲 دعاء اليوم'},
 {k:'sm',g:'r',t:'🌅 صباح ومساء',h:'🌅 ذكر الصباح والمساء'},
 {k:'adk',g:'r',t:'📿 أذكار',h:'📿 ذكر اليوم'},
-{k:'hdt',g:'r',t:'📜 أحاديث',h:'📜 حديث نبوي'},
-{k:'nwy',g:'r',t:'📘 الأربعون',h:'📘 من الأربعين النووية'},
-{k:'ram',g:'r',t:'🌙 رمضان',h:'🌙 رمضان'},
 {k:'eid',g:'r',t:'🎉 العيد',h:'🎉 العيد'},
 {k:'team',g:'w',t:'🤝 Teamwork',h:'🤝 العمل الجماعي (Teamwork)'},
 {k:'time',g:'w',t:'⏱️ Time Management',h:'⏱️ إدارة الوقت (Time Management)'},
@@ -778,7 +824,11 @@ const TMC=[
 {k:'mot',g:'w',t:'💪 Motivation',h:'💪 رسالة تحفيزية (Motivation)'},
 {k:'qs',g:'w',t:'🛡️ Quality & Patient Safety',h:'🛡️ الجودة وسلامة المرضى (Quality & Safety)'},
 {k:'cmt',g:'w',t:'✅ Daily Commitment',h:'✅ التزامنا المهني اليوم'},
-{k:'tip',g:'w',t:'🩺 Nursing Tips',h:'🩺 نصيحة تمريضية'}];
+{k:'tip',g:'w',t:'🩺 Nursing Tips',h:'🩺 نصيحة تمريضية'},
+{k:'att',g:'w',t:'⏰ Attendance',h:'⏰ الالتزام بالمواعيد (Attendance)'},
+{k:'inf',g:'w',t:'🧼 Infection Control',h:'🧼 مكافحة العدوى (Infection Control)'},
+{k:'pex',g:'w',t:'💙 Patient Experience',h:'💙 تجربة المريض (Patient Experience)'},
+{k:'str',g:'w',t:'🧘 Stress Management',h:'🧘 إدارة الضغط (Stress Management)'}];
 TMC.forEach(m=>m.from=[m.k]);
 function grpBoxes(cur,kind,cnt){
  const sp=t=>{const m=t.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*([\s\S]*)$/u);return m?[m[1],m[2]]:['',t]};
@@ -789,14 +839,14 @@ function greetBox(){
  let it='';c.s.forEach(s=>{if(!gsub||gsub==s.k)s.i.forEach((x,n)=>{it+=itemBtn(m.k+'.'+s.k+'.'+n,x,false,'insC')})});
  return`<div class="gbox"><div class="bh" style="color:#6d5bd0">🎁 كارت المعايدة والأدعية والأذكار</div>${grpBoxes(gcat,'p')}<div class="pnl ${m.g}"><div class="bh">${esc(m.t)}</div>${subs}${it}</div></div>`}
 function tmSuggest(){const d=tmD();d.seed=(d.seed||0)+1;const base=Math.floor(Date.now()/86400000)+d.seed*5;
- const keys=['mot','dua','cmt','hdt','tip','team','qs','sm','comm','adk','time','lead','prob','dev'];
+ const keys=['mot','dua','cmt','tip','team','qs','sm','comm','adk','time','lead','prob','dev'];
  const k=keys[base%keys.length],all=[];CT[k].s.forEach(s=>s.i.forEach((x,n)=>all.push(k+'.'+s.k+'.'+n)));
  d.ids=[all[(base*7+d.seed)%all.length]];save();tmc=k;tmsub='';render();toast('✓ تم اقتراح رسالة واحدة')}
 function itemById(id){const p=id.split('.'),cat=CT[p[0]];if(!cat)return null;const s=cat.s.find(z=>z.k==p[1]);return s&&s.i[+p[2]]?{c:p[0],s,x:s.i[+p[2]]}:null}
 function itemText(x){return x[0]+(x[1]?'\n📚 '+x[1]+(x[2]?' ('+x[2]+')':''):'')}
 function itemBtn(id,x,on,fn){return`<button class="chip gch ${on?'on':''}" onclick="${fn}('${id}')"><div>${on?'✅ ':''}${esc(x[0])}</div>${x[1]?`<div class="gs">📚 ${esc(x[1])}${x[2]?' · '+esc(x[2]):''}</div>`:''}${x[3]?`<div class="gs">💡 ${esc(x[3])}</div>`:''}</button>`}
-let gcat='ram',gsub='',tmc='dua',tmsub='';
-const GC=['ram','eid','dua','sm','adk','hdt','nwy'];
+let gcat='eid',gsub='',tmc='dua',tmsub='';
+const GC=['eid','dua','sm','adk'];
 function insC(id){const o=itemById(id);if(!o)return;const v=mfree;mfree=(v&&!v.endsWith('\n')?v+'\n':v)+itemText(o.x)+'\n';render();const a=$('mf');if(a){try{a.scrollIntoView({block:'center'})}catch(e){}}}
 function tmD(){if(!S.tmd)S.tmd={ids:[],free:'',wx:false,seed:0};return S.tmd}
 function tmSubs(m){const o=[];m.from.forEach(c=>CT[c].s.forEach(s=>o.push({c,s})));return o}
