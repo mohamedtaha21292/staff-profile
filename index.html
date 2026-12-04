@@ -199,7 +199,7 @@ nav button{font-size:12px;padding:10px 0}
 <div class="dt" id="today"></div>
 <nav id="nav"></nav>
 <main id="app"></main>
-<div class="ft">مستشفى العربي · قسم المناظير</div>
+<div class="ft" style="line-height:1.9">© جميع الحقوق محفوظة · م. محمد طه<br><a href="mailto:mohamedtaha21292@gmail.com" style="color:inherit">mohamedtaha21292@gmail.com</a></div>
 </div>
 <div class="md" id="md"><div class="mb"><p id="mdt"></p><div class="row"><button class="btn" id="mdo" onclick="mdOk()">تأكيد</button><button class="btn gh" id="mdc" onclick="mdNo()">إلغاء</button></div></div></div>
 <div class="im" id="im"></div>
@@ -1023,7 +1023,7 @@ function back(){cur=null;render()}
 function day(){
  if(!S.staff.length)return'<div class="card empty">ابدأ بإضافة الزملاء من تبويب «الزملاء»</div>';
  const dc='';
- if(!cur)return`${msg?`<div class="msg">${msg}</div>`:''}${dc}`+tmBanner()+hintD()+'<div class="tg">'+S.staff.map(s=>{
+ if(!cur)return`${msg?`<div class="msg">${msg}</div>`:''}${dc}`+tmBanner()+quranBanner()+hintD()+'<div class="tg">'+S.staff.map(s=>{
   const r=rec(s.id,cd),e=evr(s.id,cd);
   return`<div class="tile${r?'':' off'}${selA.has(s.id)?' sel':''}" style="--c:${PAL[s.id%6]}" onclick="tapT(${s.id})"><button class="gear" onclick="event.stopPropagation();pick(${s.id})">⚙️</button>${r&&(r.a=='ok'||r.a=='late')?'<span class="ck">✓</span>':(selA.has(s.id)?'<span class="ck sk">☑</span>':'')}<span class="ti">${ini(s)}</span><b>${esc(s.name)}</b><div class="tr">${esc(s.role||'')}${s.sap?' · '+esc(s.sap):''}</div><div class="bd">${r?`<span class="b ${r.a}">${alab(r)}</span>${r.d?`<span class="b ${r.d=='ok'?'ok':'perm'}">${dlab(r)}</span>`:''}`:(selA.has(s.id)?'<span class="b ok">محدد ✓</span>':'')}${e?'<span class="b ok">تقييم ✓</span>':''}</div></div>`})
 .join('')+'</div>'+okBar();
@@ -1242,5 +1242,54 @@ function delS(id){ask('حذف الزميل وكل بياناته (الحضور �
 })();
 render();
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>
+<script>if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script><script>
+/* Quran section: audio streamed from way2quran.com (public links), ayah text from api.alquran.cloud */
+const QB='https://media.way2quran.com/muhammad-ahmed-hassan/hafs-an-asim/';
+const QS=[[1,'الفاتحة','001',7,'al-fatihah'],[9,'التوبة (ما تيسر)','009-001',129,'at-tawbah'],[17,'الإسراء (ما تيسر)','017-001',111,'al-isra'],[19,'مريم (ما تيسر)','019-001',98,'maryam'],[20,'طه (ما تيسر)','020-001',135,'taha'],[34,'سبأ (ما تيسر)','034-001',54,'saba'],[35,'فاطر (ما تيسر)','035-001',45,'fatir'],[36,'يس','036',83,'ya-sin'],[47,'محمد','047',38,'muhammad'],[48,'الفتح','048',29,'al-fath'],[49,'الحجرات','049',18,'al-hujurat'],[55,'الرحمن','055',78,'ar-rahman'],[56,'الواقعة','056',96,'al-waqi\'ah'],[58,'المجادلة','058',22,'al-mujadilah'],[67,'الملك','067',30,'al-mulk'],[69,'الحاقة','069',52,'al-haqqah'],[87,'الأعلى','087',19,'al-a\'la'],[89,'الفجر','089',30,'al-fajr'],[92,'الليل','092',21,'al-layl']];
+let qAy=null,qAyN=0;
+function quranBanner(){return`<div class="card" onclick="openQuran()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:30px">📖</span><div style="flex:1"><b>القرآن الكريم</b><div class="sub">بصوت الشيخ محمد أحمد حسن · ابعت آية أو سورة لأي زميل</div></div><span class="ar2">‹</span></div>`}
+function qSel(){return QS.find(x=>x[0]==+document.getElementById('qs').value)}
+function openQuran(){
+ if(document.getElementById('qov'))return;
+ const d=document.createElement('div');d.id='qov';
+ d.style.cssText='position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--tx);overflow:auto;padding:14px 14px 40px;direction:rtl';
+ const st=(S.staff||[]);
+ d.innerHTML=`<div style="max-width:520px;margin:0 auto"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><b style="font-size:19px;flex:1">📖 القرآن الكريم</b><button class="mini" style="flex:none;padding:8px 14px" onclick="closeQuran()">✕ إغلاق</button></div>
+ <div class="card"><div class="sub" style="margin-bottom:8px">تلاوة الشيخ محمد أحمد حسن (حفص عن عاصم) · الصوت من موقع way2quran.com</div>
+ <select id="qs" onchange="qPick()">${QS.map(x=>`<option value="${x[0]}">${String(x[0]).padStart(3,'0')} · سورة ${x[1]}</option>`).join('')}</select>
+ <audio id="qa" controls preload="none" style="width:100%;margin-top:10px"></audio>
+ <div class="sub" style="margin-top:6px">السور المكتوب جنبها (ما تيسر) مقتطفات من السورة مش كلها.</div></div>
+ <div class="card"><b>إرسال لزميل</b>
+ <div class="sub" style="margin:4px 0 8px">اختار الآيات (اختياري) واكتب رقم الآية، أو سيبها فاضية لو عايز تبعت السورة صوت بس.</div>
+ <div style="display:flex;gap:8px;align-items:center"><input id="qf" type="number" inputmode="numeric" placeholder="من آية" style="flex:1"><input id="qt" type="number" inputmode="numeric" placeholder="إلى آية (اختياري)" style="flex:1"></div>
+ <button class="btn" style="margin-top:8px" onclick="qShow()">👁️ اعرض الآية</button>
+ <div id="qtx" style="margin-top:10px;font-size:20px;line-height:2.1;font-family:'Amiri','Traditional Arabic',serif"></div>
+ <select id="qw" style="margin-top:10px" onchange="qLink()"><option value="">اختار زميل (أو الواتساب يسألك)</option>${st.map((s,i)=>`<option value="${i}">${esc(s.name||'')}${s.phone?'':' (مفيش رقم)'}</option>`).join('')}</select>
+ <label style="display:flex;gap:8px;align-items:center;margin:10px 0 0"><input id="qau" type="checkbox" checked style="width:auto" onchange="qLink()"> أضف رابط الصوت</label>
+ <a id="qlnk" class="wa" target="_blank" rel="noopener" style="margin-top:10px" href="#">📲 إرسال على واتساب</a></div></div>`;
+ document.body.appendChild(d);qPick();
+}
+function closeQuran(){const a=document.getElementById('qa');if(a){a.pause()}const d=document.getElementById('qov');if(d)d.remove()}
+function qPick(){const x=qSel();document.getElementById('qa').src=QBu(x);qAy=null;document.getElementById('qtx').textContent='';qLink()}
+function QBu(x){return QB+x[2]+'.mp3'}
+async function qShow(){
+ const x=qSel(),f=+document.getElementById('qf').value,t=+document.getElementById('qt').value||f,box=document.getElementById('qtx');
+ if(!f||f<1||f>x[3]||t<f||t>x[3]){box.textContent='اكتب رقم آية صحيح (السورة فيها '+x[3]+' آية).';return}
+ box.textContent='...جاري التحميل';
+ try{
+  if(qAyN!=x[0]||!qAy){const r=await fetch('https://api.alquran.cloud/v1/surah/'+x[0]+'/quran-uthmani');const j=await r.json();qAy=j.data.ayahs;qAyN=x[0]}
+  let a=qAy.filter(y=>y.numberInSurah>=f&&y.numberInSurah<=t).map(y=>{let s=y.text;if(y.numberInSurah==1&&x[0]!=1&&x[0]!=9&&s.startsWith('بِسْمِ')){s=s.split(' ').slice(4).join(' ')}return s+' ﴿'+y.numberInSurah+'﴾'});
+  box.dataset.t=a.join(' ');box.textContent=a.join(' ');
+ }catch(e){box.textContent='مفيش اتصال بالإنترنت دلوقتي، جرّب تاني.';box.dataset.t=''}
+ qLink();
+}
+function qLink(){
+ const x=qSel(),box=document.getElementById('qtx'),tx=box.dataset.t||'',i=document.getElementById('qw').value,au=document.getElementById('qau').checked;
+ let m=(tx?'﴿ '+tx.replace(/ ﴿\d+﴾/g,'').trim()+' ﴾\n— سورة '+x[1].replace(/ \(.*\)/,'')+' ('+(document.getElementById('qf').value||'')+(document.getElementById('qt').value&&document.getElementById('qt').value!=document.getElementById('qf').value?'-'+document.getElementById('qt').value:'')+')':'📖 سورة '+x[1]+'\nبصوت الشيخ محمد أحمد حسن');
+ if(au)m+='\n🎧 '+QBu(x);
+ const s=i!==''?S.staff[+i]:null;
+ document.getElementById('qlnk').href='https://wa.me/'+(s&&s.phone?waNum(s.phone):'')+'?text='+encodeURIComponent(m);
+}
+</script>
+</body>
 </html>
