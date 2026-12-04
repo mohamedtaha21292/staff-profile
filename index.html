@@ -177,7 +177,9 @@ nav button{font-size:12px;padding:10px 0}
 .gh{font-weight:800;text-align:center;margin-bottom:8px;font-size:14px}
 .gx.w .gh{color:#0e7490}.gx.r .gh{color:#6d5bd0}
 .gp{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.gp .gc{width:calc(33.333% - 6px)}
+.gp{gap:6px}
+.gp .gc{width:calc(25% - 5px);padding:6px 1px;gap:3px;font-size:9.5px;line-height:1.2;border-radius:11px;min-width:0;overflow-wrap:normal;word-break:normal;hyphens:none}
+.gp .gi{width:30px;height:30px;font-size:17px;border-radius:10px}
 .gc{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:14px;padding:9px 4px;font:inherit;font-size:12px;line-height:1.3;text-align:center}
 .gi{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:rgba(14,116,144,.13)}
 .gx.r .gi{background:rgba(124,107,214,.15)}
@@ -819,15 +821,6 @@ str:{t:'🧘 Stress Management',e:'Stress Management',s:[{k:'a',t:'إدارة ا
 ['بعد يوم صعب، اتكلموا كفريق وخدوا الدرس منه من غير لوم 🌿','','','']]}]}
 });
 Object.assign(CT,{
-eng:{t:'🌐 English Phrases',e:'English Phrases',s:[{k:'a',t:'عبارات إنجليزي للتمريض',i:[
-['Hello, I am your nurse today. How are you feeling? (أهلًا، أنا الممرض/ة بتاعك النهارده. حاسس بإيه؟)','','',''],
-['Please tell me your full name and date of birth. (من فضلك قولي اسمك بالكامل وتاريخ ميلادك)','','',''],
-['Are you allergic to any medication? (عندك حساسية من أي دواء؟)','','',''],
-['Have you been fasting since midnight? (صايم من قبل نص الليل؟)','','',''],
-['Please lie on your left side and relax. (من فضلك نام على جنبك الشمال واسترخي)','','',''],
-['The procedure will take about 20 minutes. (الإجراء هياخد حوالي 20 دقيقة)','','',''],
-['Please do not eat or drink for one hour after the procedure. (ما تاكلش ولا تشرب ساعة بعد الإجراء)','','',''],
-['Call us immediately if you feel severe pain or bleeding. (كلمنا فورًا لو حسيت بألم شديد أو نزيف)','','','']]}]},
 doc:{t:'✍️ Documentation',e:'Documentation & Charting',s:[{k:'a',t:'التوثيق والتسجيل',i:[
 ['وثّق كل إجراء في وقته: الوقت، الإجراء، ورد فعل المريض ✍️','','',''],
 ['اكتب بخط واضح ومعلومات دقيقة، وما تستخدمش اختصارات غير معتمدة 📝','','',''],
@@ -880,7 +873,6 @@ const TMC=[
 {k:'inf',g:'w',t:'🧼 Infection Control',h:'🧼 مكافحة العدوى (Infection Control)'},
 {k:'pex',g:'w',t:'💙 Patient Experience',h:'💙 تجربة المريض (Patient Experience)'},
 {k:'str',g:'w',t:'🧘 Stress Management',h:'🧘 إدارة الضغط (Stress Management)'},
-{k:'eng',g:'w',t:'🌐 English Phrases',h:'🌐 عبارات إنجليزي (English)'},
 {k:'doc',g:'w',t:'✍️ Documentation',h:'✍️ التوثيق والتسجيل (Documentation)'},
 {k:'emg',g:'w',t:'🚨 Emergency',h:'🚨 الاستعداد للطوارئ (Emergency)'},
 {k:'eth',g:'w',t:'🔒 Ethics & Privacy',h:'🔒 الأخلاقيات والخصوصية (Ethics)'},
