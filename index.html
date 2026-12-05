@@ -324,7 +324,7 @@ function selAll(){S.staff.forEach(s=>{if(!rec(s.id,cd))selA.add(s.id)});render()
 function okBar(){const n=selA.size;return n?`<div style="height:90px"></div><div class="ob"><button class="btn" onclick="okSel()">✅ أوك — في موعدهم (${n})</button><button class="btn" style="flex:none;width:auto;padding:14px;background:var(--warn)" onclick="lateSel()">⏰ متأخر</button><button class="mini" onclick="selA=new Set();render()">مسح</button></div>`:''}
 function lateSel(){let n=0;selA.forEach(id=>{if(!rec(id,cd)){S.att.push({sid:id,date:cd,a:'late',d:'',lm:0});n++}});selA=new Set();save();msg='تم تسجيل '+n+' متأخر ✓ — الدقايق من ⚙️ على اسمه';render();setTimeout(()=>{msg='';render()},2400)}
 function okSel(){let n=0;selA.forEach(id=>{if(!rec(id,cd)){S.att.push({sid:id,date:cd,a:'ok',d:'ok'});n++}});selA=new Set();save();msg='تم تسجيل '+n+' في موعدهم ✓';render();setTimeout(()=>{msg='';render()},1800)}
-let txtCache='',msgT='',nty='neg',selA=new Set(),msgD='',lmon='',rx=[],selP=new Set(),mfree='',mrec=[],mskip=[],incN=false,ptEd=false,imgUrl='',imgMark=[],imgSid=null;
+let txtCache='',msgT='',nty='neg',selA=new Set(),msgD='',lmon='',rx=[],selP=new Set(),mfree='',mrec=[],mskip=[],mtype={},incN=false,ptEd=false,imgUrl='',imgMark=[],imgSid=null;
 function addX(){const v=($('xn').value||'').trim();if(!v)return;const s=S.staff.find(x=>x.id==pf);if(!s)return;(s.x=s.x||[]).push(v);save();if(cur==pf)loadRx(cur);render()}
 function delX(i){const s=S.staff.find(x=>x.id==pf);if(!s||!s.x)return;ask('مسح هذا البند؟',()=>{s.x.splice(i,1);save();if(cur==pf)loadRx(cur);render()})}
 function linesFrom(txt){return txt.split('\n').map(l=>!l.trim()?'#gap':(l.startsWith('•')||l.startsWith('   -'))?l:'#h:'+l)}
@@ -414,22 +414,18 @@ function ptile(k,i,p){return`<button class="gc pt ${k}" title="${esc(p)}" onclic
 const mln=t=>(t||'').split('\n').map(l=>l.trim().replace(/^•\s*/,'')).filter(Boolean);
 function mnote(){const r=mrec.map(x=>x.text);return mln(mfree).filter(l=>!r.includes(l))}
 function mman(){return mnote().filter(l=>!mskip.includes(l))}
-function mclr(){mfree='';mrec=[];mskip=[]}
+function mclr(){mfree='';mrec=[];mskip=[];mtype={}}
+function mgrp(lines){const g={};lines.forEach(l=>{const t=mtype[l]||nty;(g[t]=g[t]||[]).push(l)});return g}
 function nid(){let t=Date.now();while(S.notes.some(x=>x.id==t))t++;return t}
-function snack(m,undo){let b=document.getElementById('snk');if(b)b.remove();b=document.createElement('div');b.id='snk';b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;background:#14532d;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;direction:rtl;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:15px';
+function snack(m,undo){let b=document.getElementById('snk');if(b)b.remove();b=document.createElement('div');b.id='snk';b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;background:rgba(51,65,85,.92);color:#fff;border-radius:12px;padding:7px 12px;display:flex;gap:10px;align-items:center;direction:rtl;box-shadow:0 3px 10px rgba(0,0,0,.2);font-size:13px;pointer-events:none';
  const t=document.createElement('span');t.style.flex='1';t.textContent=m;b.appendChild(t);
  if(undo){const u=document.createElement('button');u.textContent='↩️ تراجع';u.style.cssText='background:#fff;color:#14532d;border:0;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px';u.onclick=()=>{undo();b.remove()};b.appendChild(u)}
- document.body.appendChild(b);clearTimeout(window._snt);window._snt=setTimeout(()=>{if(b.parentNode)b.remove()},7000)}
-function insP(k,i){const p=(S[k]||[])[i];if(!p||!pf)return;const ty=k=='enc'?'pos':'neg',dd=msgD||D();
- if(mrec.some(x=>x.text==p)){snack('الجملة دي مضافة قبل كده');return}
- /* tapping a phrase records it right away as a note AND adds it to the message box (undo available) */
- let ex=S.notes.find(n=>n.sid==pf&&n.date==dd&&n.text==p&&(n.ty||'neg')==ty),isNew=!ex;
- if(!ex){ex={id:nid(),sid:pf,date:dd,text:p,sent:false,ty:ty};S.notes.push(ex);save()}
- mrec.push({id:ex.id,text:p,isNew});const v=mfree;mfree=(v&&!v.endsWith('\n')?v+'\n':v)+'• '+p+'\n';render();
- if(isNew&&!saveOK)return;
- snack(isNew?'تم تسجيل الملاحظة ✓ واتضافت للرسالة':'الجملة متسجلة قبل كده لنفس اليوم، اتضافت للرسالة بس',()=>{
-  mrec=mrec.filter(x=>x.text!=p);if(isNew){S.notes=S.notes.filter(x=>x.id!=ex.id);save()}
-  const ls=mfree.split('\n'),ix=ls.lastIndexOf('• '+p);if(ix>=0)ls.splice(ix,1);mfree=ls.join('\n');render()})}
+ document.body.appendChild(b);clearTimeout(window._snt);window._snt=setTimeout(()=>{if(b.parentNode)b.remove()},1600)}
+function insP(k,i){const p=(S[k]||[])[i];if(!p||!pf)return;const ty=k=='enc'?'pos':'neg';
+ /* tap = text goes into the message box only (nothing is saved until he presses a save / send button) */
+ if(mln(mfree).includes(p)){snack('الجملة دي موجودة في الرسالة');return}
+ mtype[p]=ty;const v=mfree;mfree=(v&&!v.endsWith('\n')?v+'\n':v)+'• '+p+'\n';render();
+ snack('اتضافت للرسالة (لسه ماتحفظتش)')}
 function addPt(k){const v=($('np2').value||'').trim();if(!v)return;(S[k]=S[k]||[]).push(autoPe(v,k));save();render()}
 function delPt(k,i){ask('مسح هذه الجملة؟',()=>{S[k].splice(i,1);save();render()})}
 function fmtTime(tt){if(!tt){const d=new Date();tt=pad(d.getHours())+':'+pad(d.getMinutes())}const p=tt.split(':'),d=new Date();d.setHours(+p[0],+p[1]||0,0,0);return d.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}
@@ -451,15 +447,13 @@ function buildL(){
   let nn=S.notes.find(n=>n.sid==pf&&n.date==dd&&n.text==cl&&(n.ty||'neg')==ty);
   if(!nn){nn={id:nid(),sid:pf,date:dd,text:cl,sent:false,ty:ty};S.notes.push(nn)}
   if(!ids.includes(nn.id))ids.push(nn.id)};
- rcd(mn.filter(l=>!mskip.includes(l)),nty);rcd(mn.filter(l=>mskip.includes(l)),'msg');save();
+ const gg=mgrp(mn.filter(l=>!mskip.includes(l)));Object.keys(gg).forEach(t=>rcd(gg[t],t));rcd(mn.filter(l=>mskip.includes(l)),'msg');save();
  return{s,L,ids}}
 function makeMsg(){const b=buildL();if(!b)return;mkImg('رسالة من إدارة قسم المناظير',b.s,b.L,b.ids,msgD||D(),msgT)}
 function makeTxt(){const b=buildL();if(!b)return;showTxt(b.s,msgText('رسالة من إدارة قسم المناظير',b.s,b.L,msgD||D(),msgT),b.ids)}
-function addNote(){const ml=mman();if(!ml.length){mclr();return false}const cl=ml.join('\n');
- S.notes.push({id:nid(),sid:pf,date:msgD||D(),text:cl,sent:false,ty:nty});mclr();return true}
-function saveNote(){const s=S.staff.find(x=>x.id==pf);if(!s)return;const txt=mman().join('\n');if(!txt)return tell(mrec.length?'الجمل اللي ضغطت عليها متسجلة فعلًا ✓':'اكتب الملاحظة الأول أو اختار جملة جاهزة');
- const cl=txt.split('\n').map(l=>l.trim().replace(/^•\s*/,'')).filter(Boolean).join('\n');
- S.notes.push({id:nid(),sid:pf,date:msgD||D(),text:cl,sent:false,ty:nty});mclr();save();render();tell('تم حفظ الملاحظة ✓ (بتأثر على تقييم الشهر)')}
+function addNote(){const ml=mman();if(!ml.length){mclr();return false}const gg=mgrp(ml);Object.keys(gg).forEach(t=>S.notes.push({id:nid(),sid:pf,date:msgD||D(),text:gg[t].join('\n'),sent:false,ty:t}));mclr();return true}
+function saveNote(){const s=S.staff.find(x=>x.id==pf);if(!s)return;const txt=mman().join('\n');if(!txt)return tell('اكتب الملاحظة الأول أو اختار جملة جاهزة');
+ const gg=mgrp(mman());Object.keys(gg).forEach(t=>S.notes.push({id:nid(),sid:pf,date:msgD||D(),text:gg[t].join('\n'),sent:false,ty:t}));mclr();save();render();tell('تم حفظ الملاحظة ✓ (بتأثر على تقييم الشهر)')}
 function togTy(id){const n=S.notes.find(x=>x.id==id);if(!n)return;n.ty=n.ty=='pos'?'neg':'pos';save();render()}
 function noteImg(id){const n=S.notes.find(x=>x.id==id),s=S.staff.find(x=>x.id==pf);if(!n||!s)return;mkImg('ملاحظة من إدارة قسم المناظير',s,['#h:'+(n.ty=='pos'?'ملاحظة إيجابية':'ملاحظة'),'• '+n.text.replace(/\n/g,' — ')],[n.id],n.date,'')}
 function noteTxt(id){const n=S.notes.find(x=>x.id==id),s=S.staff.find(x=>x.id==pf);if(!n||!s)return;showTxt(s,msgText('ملاحظة من إدارة قسم المناظير',s,['#h:'+(n.ty=='pos'?'ملاحظة إيجابية':'ملاحظة'),'• '+n.text.replace(/\n/g,' — ')],n.date,''),[n.id])}
@@ -1253,7 +1247,7 @@ function profile(){
  <div class="card"><div class="q" style="margin-top:0">✉️ ملاحظات ورسالة للزميل</div>
  <div class="row"><div><div class="sub" style="margin-bottom:4px">📅 التاريخ</div><input type="date" value="${msgD||D()}" onchange="msgD=this.value"></div><div><div class="sub" style="margin-bottom:4px">🕒 الوقت (اختياري)</div><input type="time" value="${msgT}" onchange="msgT=this.value"></div></div>
  ${un.length?`<button class="chip ${incN?'on':''}" style="margin-top:10px" onclick="incN=!incN;render()">📝 أضف ملاحظاتي غير المبلغة (${un.length})</button>`:''}
- <div class="sub" style="margin:10px 0 4px">✅ اضغط على أي جملة جاهزة من تحت وهتتسجل فورًا في السجل. أو اكتب ملاحظتك هنا واضغط «حفظ كملاحظة»:</div>
+ <div class="sub" style="margin:10px 0 4px">👇 اضغط على أي جملة جاهزة من تحت وهتتضاف هنا في الرسالة (مش بتتسجل غير لما تضغط حفظ أو نص أو صورة). تقدر تعدّل أو تمسح منها:</div>
  <textarea id="mf" rows="5" oninput="mfree=this.value;sbar()" placeholder="اكتب هنا...">${esc(mfree)}</textarea>
  <div class="row" style="margin-top:8px;align-items:center"><span class="sub" style="flex:none">النوع:</span><button class="chip ${nty=='neg'?'on':''}" onclick="nty='neg';render()">➖ سلبية</button><button class="chip ${nty=='pos'?'on':''}" onclick="nty='pos';render()">➕ إيجابية</button></div>
  <div class="row" style="margin-top:10px"><button class="btn sm" style="margin:0" onclick="saveNote()">💾 حفظ كملاحظة</button><button class="btn sm" style="margin:0" onclick="makeMsg()">🖼️ صورة</button><button class="btn sm" style="margin:0" onclick="makeTxt()">💬 نص</button></div>
