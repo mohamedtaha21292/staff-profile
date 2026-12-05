@@ -186,8 +186,8 @@ nav button{font-size:12px;padding:10px 0}
 .gx.r .gi{background:rgba(124,107,214,.15)}
 .gc.on{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:700}
 .gc.on .gi{background:rgba(255,255,255,.24)}
-.p3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.p3 .gc{width:auto;min-height:74px;padding:8px 3px;font-size:11.5px;justify-content:center}
+.p3{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.p3 .gc{width:auto;min-height:48px;padding:8px 9px;font-size:13px;line-height:1.55;flex-direction:row;justify-content:flex-start;align-items:center;gap:7px;text-align:right;white-space:normal}.p3 .gc .gi{flex:none;width:26px;height:26px;font-size:15px;border-radius:8px}.p3 .gc .pl{flex:1;min-width:0}
 .gc.pt.enc .gi{background:rgba(22,163,74,.15)}.gc.pt.pts .gi{background:rgba(220,38,38,.12)}
 
 .pl2{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))!important}
@@ -388,7 +388,7 @@ function bkRestore(){const v=($('bk').value||'').trim();if(!v)return tell('أل�
 const PSH=[[/الغياب/,'الغياب بدون إذن'],[/الراقي/,'تعامل راقي'],[/الإبلاغ الفوري/,'الإبلاغ عن عطل'],[/دقتك/,'دقة التوثيق'],[/الحضور والانصراف/,'الحضور والانصراف'],[/مواعيد العمل|انضباط/,'الانضباط'],[/التأخر/,'التأخر'],[/الزي/,'الزي والمظهر'],[/العدوى/,'مكافحة العدوى'],[/تجهيز الغرفة|تجهيزك/,'تجهيز الغرف'],[/التسجيل|التوثيق/,'التوثيق'],[/نظافة/,'النظافة والترتيب'],[/ترك مكان/,'ترك المكان'],[/عطل|الأجهزة/,'الأجهزة والأعطال'],[/العهدة/,'العهدة'],[/التسلسل|التعليمات/,'التسلسل الإداري'],[/سوء/,'سوء التعامل'],[/المرضى|ذويهم|الراقي/,'التعامل مع المرضى'],[/تعاونك|الفريق/,'التعاون'],[/استعدادك|المساعدة/,'روح المساعدة'],[/مبادرتك/,'المبادرة'],[/ممتاز/,'أداء ممتاز'],[/ملحوظ/,'تحسّن ملحوظ'],[/ضغط/,'جهد وقت الضغط'],[/واضح/,'مجهود واضح'],[/المتميز/,'مجهود متميز'],[/بارك الله/,'بارك الله فيك']];
 function pshort(p){const m=PSH.find(x=>x[0].test(p));if(m)return m[1];const t=p.replace(/\p{Extended_Pictographic}\uFE0F?/gu,'').trim().split(/\s+/);return t.slice(0,3).join(' ')+(t.length>3?'…':'')}
 function pico(p,k){const m=[...p.matchAll(/\p{Extended_Pictographic}\uFE0F?/gu)];return m.length?m[m.length-1][0]:(k=='enc'?'✨':'📌')}
-function ptile(k,i,p){return`<button class="gc pt ${k}" title="${esc(p)}" onclick="${ptEd?`delPt('${k}',${i})`:`insP('${k}',${i})`}"><span class="gi">${ptEd?'✕':pico(p,k)}</span><span>${esc(pshort(p))}</span></button>`}
+function ptile(k,i,p){return`<button class="gc pt ${k}" title="${esc(p)}" onclick="${ptEd?`delPt('${k}',${i})`:`insP('${k}',${i})`}"><span class="gi">${ptEd?'✕':pico(p,k)}</span><span class="pl">${esc(p.replace(/\p{Extended_Pictographic}\uFE0F?/gu,'').replace(/\s+/g,' ').trim())}</span></button>`}
 function insP(k,i){const p=(S[k]||[])[i];if(!p)return;nty=k=='enc'?'pos':'neg';const v=mfree;mfree=(v&&!v.endsWith('\n')?v+'\n':v)+'• '+p+'\n';render();const a=$('mf');if(a){try{a.scrollIntoView({block:'center'})}catch(e){}}}
 function addPt(k){const v=($('np2').value||'').trim();if(!v)return;(S[k]=S[k]||[]).push(autoPe(v,k));save();render()}
 function delPt(k,i){ask('مسح هذه الجملة؟',()=>{S[k].splice(i,1);save();render()})}
