@@ -213,11 +213,16 @@ if(!S){let o=null;try{o=JSON.parse(localStorage.getItem('endo_sys_v3'))}catch(x)
  S={staff:[],att:[],ev:[]};
  if(o){const st=o.start||'08:30',en=o.end||'17:00';S.staff=o.staff||[];S.ev=o.ev||[];
   S.att=(o.att||[]).map(r=>({sid:r.sid,date:r.date,a:r.in>st?'late':'ok',d:r.out?(r.out<en?'early':'ok'):''}))}}
-let saveOK=true;
+let saveOK=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const save=()=>{try{const j=JSON.stringify(S);localStorage.setItem(K,j);saveOK=localStorage.getItem(K)===j}catch(x){saveOK=false}};
 function toast(m){const e=$('ts');if(!e||!e.classList)return;e.textContent=m;e.classList.add('on');clearTimeout(window._tt);window._tt=setTimeout(()=>e.classList.remove('on'),2200)}
 function ack(m){if(saveOK)toast('✓ '+m);else tell('⚠️ مش قادر أحفظ على الصفحة دي (المتصفح مانع التخزين). افتح التطبيق من الرابط أو من ملف في التنزيلات مش من واتساب.')}
-try{if(location.hash.indexOf('#d=')==0){const o=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3).replace(/-/g,'+').replace(/_/g,'/')))));if(o&&Array.isArray(o.staff)){S=o;save();}history.replaceState(null,'',location.pathname+location.search)}else if(location.hash.indexOf('#z=')==0){const h=location.hash.slice(3).replace(/-/g,'+').replace(/_/g,'/'),u=Uint8Array.from(atob(h),c=>c.charCodeAt(0));history.replaceState(null,'',location.pathname+location.search);new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text().then(t=>{const o=JSON.parse(t);if(o&&Array.isArray(o.staff)){localStorage.setItem(K,JSON.stringify(o));location.reload()}}).catch(()=>{})}}catch(x){}
+function mergeS(L,o){/* restore never overwrites what is already on this device: local wins, only missing records are added from the snapshot */
+ if(!L||!Array.isArray(L.staff)||!L.staff.length)return o;
+ const add=(k,f)=>{L[k]=L[k]||[];(o[k]||[]).forEach(r=>{if(!L[k].some(x=>f(x)==f(r)))L[k].push(r)})};
+ add('staff',r=>r.id);add('notes',r=>r.id);add('att',r=>r.sid+'|'+r.date);add('ev',r=>r.sid+'|'+r.date);
+ L.notes=L.notes||[];return L}
+try{if(location.hash.indexOf('#d=')==0){const o=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3).replace(/-/g,'+').replace(/_/g,'/')))));if(o&&Array.isArray(o.staff)){S=mergeS(S,o);save();}history.replaceState(null,'',location.pathname+location.search)}else if(location.hash.indexOf('#z=')==0){const h=location.hash.slice(3).replace(/-/g,'+').replace(/_/g,'/'),u=Uint8Array.from(atob(h),c=>c.charCodeAt(0));history.replaceState(null,'',location.pathname+location.search);new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text().then(t=>{const o=JSON.parse(t);if(o&&Array.isArray(o.staff)){let L=null;try{L=JSON.parse(localStorage.getItem(K))}catch(e){}localStorage.setItem(K,JSON.stringify(mergeS(L,o)));location.reload()}}).catch(()=>{})}}catch(x){}
 if(!S.notes)S.notes=[];
 if(!S.pts)S.pts=['التأخر عن موعد الحضور','الانصراف قبل الموعد دون إذن','عدم الالتزام بالزي الرسمي والمظهر العام','عدم الالتزام بمعايير مكافحة العدوى','ضعف التسجيل والتوثيق','عدم تجهيز الغرفة قبل دخول الحالات','التقصير في نظافة وترتيب مكان العمل','ترك مكان العمل دون تنسيق أو إذن','عدم الإبلاغ الفوري عن عطل أو نقص مستلزمات','سوء التعامل مع المرضى أو الزملاء','عدم الالتزام بتسليم واستلام العهدة','عدم احترام التسلسل الإداري والتعليمات','شكر وتقدير على الأداء المتميز 🌟'];
 S.ord1=S.ord2=S.ord3=1;
@@ -1136,7 +1141,7 @@ function dash(){
 function repText(s,mn){
  const c=calc(s,mn),yr=mn?mn.slice(0,4):D().slice(0,4),used=usedLv(s.id,yr),bal=s.lv==null?21:s.lv;
  const dd=r=>AR(r.date,{day:'numeric',month:'short'});
- const L=['📋 تقرير '+pl(mn),'🏥 مستشفى العربي · قسم المناظير','👤 '+s.name,'','⏱️ الحضور والانصراف','• أيام الحضور: '+c.a.filter(r=>r.a=='ok'||r.a=='late').length,'• التأخير: '+c.late.length+' يوم'+(c.lm?' ('+c.lm+' دقيقة)':'')+(c.rep?' ⚠️ متكرر':'')];
+ const L=['📋 تقرير '+pl(mn),'🏥 مستشفى العربي · قسم المناظير','👤 '+s.name,'',(c.ns.length?'📌 الملخص: 👍 '+c.pos+' إيجابي · ⚠️ '+c.neg+' سلبي · 📝 '+c.ns.length+' ملاحظة':'📌 الملخص: لا توجد ملاحظات في الفترة'),'','⏱️ الحضور والانصراف','• أيام الحضور: '+c.a.filter(r=>r.a=='ok'||r.a=='late').length,'• التأخير: '+c.late.length+' يوم'+(c.lm?' ('+c.lm+' دقيقة)':'')+(c.rep?' ⚠️ متكرر':'')];
  c.late.forEach(r=>L.push('   - '+dd(r)+(r.lm?': '+r.lm+' د':'')));
  L.push('• الانصراف ع إذن: '+c.perm.length);c.perm.forEach(r=>L.push('   - '+dd(r)+(r.et?': الساعة '+r.et:'')));
  L.push('• الغياب: '+c.abs.length,'• الإجازات: '+c.lv.length+(c.lv.length?' ('+Object.keys(LT).map(k=>[k,c.lv.filter(r=>r.lt==k).length]).filter(x=>x[1]).map(x=>LT[x[0]]+' '+x[1]).join('، ')+')':''),'🏖️ المتبقي من رصيد الإجازات '+yr+': '+(bal-used)+' من '+bal);
@@ -1151,7 +1156,7 @@ function repView(){
  const s=S.staff.find(x=>x.id==rp);if(!s){rp=null;return dash()}
  const txt=repText(s,mon),link='https://wa.me/'+waNum(s.phone)+'?text='+encodeURIComponent(txt);
  return`<button class="btn gh sm" onclick="rp=null;render()">‹ رجوع للمتابعة</button>
- <div class="card"><div class="ph">${av(s)}<b style="font-size:18px">${esc(s.name)}</b></div><div class="nt" style="margin-top:12px;line-height:1.8">${esc(txt)}</div></div>
+ <div class="card"><div class="ph">${av(s)}<b style="font-size:18px">${esc(s.name)}</b></div>${(()=>{const c=calc(s,mon);return`<div class="kg" style="margin-top:10px"><div><b>${c.pos}</b>👍 إيجابي</div><div><b>${c.neg}</b>⚠️ سلبي</div><div><b>${c.late.length}</b>تأخير</div><div><b>${c.abs.length}</b>غياب</div></div><select style="margin-top:10px" onchange="mon=this.value;render()">${months().map(m=>`<option value="${m}" ${m==mon?'selected':''}>${AR(m+'-01',{month:'long',year:'numeric'})}</option>`).join('')}<option value="" ${mon?'':'selected'}>كل الفترات</option></select>`})()}<div class="nt" style="margin-top:12px;line-height:1.8">${esc(txt)}</div></div>
  <button class="btn" style="margin-bottom:10px" onclick="repImg()">🖼️ إنشاء التقرير كصورة للإرسال</button>
  <button class="btn gh" onclick="cpy()">📋 نسخ التقرير</button>`;
 }
@@ -1173,6 +1178,7 @@ const roleOpts=r=>ROLES.map(x=>`<option ${x==r?'selected':''}>${x}</option>`).jo
 const waNum=p=>{let d=(p||'').replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='20'+d.slice(1);return d};
 const waLink=(s,list)=>{const t='مرحباً '+s.name+'،\nملاحظات من قسم المناظير - مستشفى العربي:\n'+list.map(n=>'• '+AR(n.date,{day:'numeric',month:'long'})+': '+n.text).join('\n');return 'https://wa.me/'+waNum(s.phone)+'?text='+encodeURIComponent(t)};
 let en=null;
+function openSum(id){mon=D().slice(0,7);tab='dash';rp=id;pf=null;render();window.scrollTo(0,0)}
 function openP(id){tab='staff';pf=id;en=null;selP=new Set();mfree='';incN=false;ptEd=false;msgD='';msgT='';nty='neg';render();window.scrollTo(0,0)}
 function staff(){
  if(pf)return profile();
@@ -1185,6 +1191,7 @@ function profile(){
  const s=S.staff.find(x=>x.id==pf);if(!s){pf=null;return staff()}
  const ns=S.notes.filter(n=>n.sid==pf).sort((a,b)=>b.id-a.id),un=ns.filter(n=>!n.sent);
  return`<button class="btn gh sm" onclick="pf=null;render()">‹ رجوع لقائمة الزملاء</button>
+ <button class="btn sm" style="margin-top:8px" onclick="openSum(${pf})">📊 ملخص الشهر (إيجابي · سلبي · ملاحظات · حضور)</button>
  <div class="card" id="pcard"><div class="ph" style="margin-bottom:10px">${av(s)}<div style="flex:1"><input value="${esc(s.name)}" onchange="upS(${s.id},'name',this.value)"></div></div>
  <select onchange="upS(${s.id},'role',this.value)" style="margin-bottom:8px">${roleOpts(s.role)}</select>
  <input value="${esc(s.em||'')}" placeholder="إيموشن مثل 🧑 أو 👩" onchange="upS(${s.id},'em',this.value)" style="margin-bottom:8px">
