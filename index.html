@@ -1360,7 +1360,7 @@ function trRender(){const b=document.getElementById('tbd');if(!b)return;
   ${list.length?`<div class="list">${list.map(c=>`<div><span>${esc(c.n)}</span><span style="display:flex;gap:6px;align-items:center;flex:none"><span class="sub">${c.d?AR(c.d,{day:'numeric',month:'short',year:'numeric'}):'—'}</span><button class="btn del" onclick="trDelC(${c.i})">🗑️</button></span></div>`).join('')}</div>`:`<div class="sub">مفيش كورسات مسجلة ${trY=='*'?'خالص':'في '+trY}</div>`}
   <div style="margin-top:10px"><input id="tcn" list="tcl" placeholder="اسم الكورس (أو اختار من المقترح)"></div>
   <div style="margin-top:8px"><div class="sub" style="margin-bottom:4px">📅 تاريخ الكورس</div><input type="date" id="tcd" value="${trY=='*'?D():trY+'-'+D().slice(5)}"></div>
-  <datalist id="tcl">${['BLS','Infection control','Safety','Quality','خدمة عملاء','GAHAR'].map(t=>`<option value="${t}">`).join('')}</datalist>
+  <datalist id="tcl">${['BLS','خدمة عملاء','GAHAR'].map(t=>`<option value="${t}">`).join('')}</datalist>
   <button class="btn sm" style="margin:8px 0 0" onclick="trAddC()">➕ إضافة كورس</button></div>
  <div style="height:10px"></div>`;
 }
