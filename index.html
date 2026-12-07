@@ -230,7 +230,7 @@ function ack(m){if(saveOK)toast('✓ '+m);else tell('⚠️ مش قادر أحف
 function mergeS(L,o){/* restore never overwrites what is already on this device: local wins, only missing records are added from the snapshot */
  if(!L||!Array.isArray(L.staff)||!L.staff.length)return o;
  const add=(k,f)=>{L[k]=L[k]||[];(o[k]||[]).forEach(r=>{if(!L[k].some(x=>f(x)==f(r)))L[k].push(r)})};
- add('staff',r=>r.id);add('notes',r=>r.id);add('att',r=>r.sid+'|'+r.date);add('ev',r=>r.sid+'|'+r.date);
+ add('staff',r=>r.id);add('trStaff',r=>r.id);add('notes',r=>r.id);add('att',r=>r.sid+'|'+r.date);add('ev',r=>r.sid+'|'+r.date);
  L.notes=L.notes||[];return L}
 try{if(location.hash.indexOf('#d=')==0){const o=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3).replace(/-/g,'+').replace(/_/g,'/')))));if(o&&Array.isArray(o.staff)){S=mergeS(S,o);save();}history.replaceState(null,'',location.pathname+location.search)}else if(location.hash.indexOf('#z=')==0){const h=location.hash.slice(3).replace(/-/g,'+').replace(/_/g,'/'),u=Uint8Array.from(atob(h),c=>c.charCodeAt(0));history.replaceState(null,'',location.pathname+location.search);new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text().then(t=>{const o=JSON.parse(t);if(o&&Array.isArray(o.staff)){let L=null;try{L=JSON.parse(localStorage.getItem(K))}catch(e){}localStorage.setItem(K,JSON.stringify(mergeS(L,o)));location.reload()}}).catch(()=>{})}}catch(x){}
 if(!S.notes)S.notes=[];
@@ -1335,7 +1335,7 @@ function tkSet(i){const x=(TKR[tkR]||[])[2][i];if(!x)return;tkI=i;const f=docume
  document.querySelectorAll('#tkq .tkb').forEach(b=>{const on=+b.dataset.i==i;b.style.background=on?'var(--pri)':'none';b.style.color=on?'#fff':'var(--tx)'})}
 function quranBanner(){return`<div class="card" onclick="openQuran()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:30px">📖</span><div style="flex:1"><b>القرآن الكريم</b><div class="sub">بصوت الشيخ محمد أحمد حسن · ابعت آية أو سورة لأي زميل</div></div><span class="ar2">‹</span></div>`}
 /* ===== Staff.Training: BLS + كورسات لكل زميل ===== */
-let trId=null,trY=null,trName='',trDate='',trMsg='';
+let trId=null,trY=null,trName='',trDate='',trMsg='',trAddOpen=false; function trAll(){return (S.staff||[]).concat(S.trStaff||[])}
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 function blsOf(s){const x=s&&s.blx;if(!x)return{k:'n',t:'مش مسجل',c:'var(--mut)'};
  const d=Math.round((new Date(x+'T12:00:00')-new Date(D()+'T12:00:00'))/864e5);
@@ -1343,7 +1343,7 @@ function blsOf(s){const x=s&&s.blx;if(!x)return{k:'n',t:'مش مسجل',c:'var(-
  if(d<=60)return{k:'s',t:'باقي '+d+' يوم',c:'var(--warn)'};
  return{k:'o',t:'ساري · باقي '+d+' يوم',c:'var(--ok)'}}
 function trList(s){return (s.crs||[]).map((c,i)=>({n:c.n,d:c.d||'',i:i})).sort((a,b)=>(b.d||'').localeCompare(a.d||''))}
-function trainBanner(){const x=S.staff.filter(s=>blsOf(s).k=='x').length;
+function trainBanner(){const x=trAll().filter(s=>blsOf(s).k=='x').length;
  return`<div class="card" onclick="openTrain()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:30px">🎓</span><div style="flex:1"><b>Staff.Training</b><div class="sub">BLS وتاريخ انتهائه · كورسات كل زميل خلال السنة${x?` · <b style="color:var(--bad)">⚠️ ${x} BLS منتهي</b>`:''}</div></div><span class="ar2">‹</span></div>`}
 function openTrain(id){if(document.getElementById('tov')){if(id){trId=id;trY=null;trRender()}return}
  const d=document.createElement('div');d.id='tov';
@@ -1353,9 +1353,9 @@ function openTrain(id){if(document.getElementById('tov')){if(id){trId=id;trY=nul
  trId=id||(S.staff[0]?S.staff[0].id:null);trY=null;trRender();
 }
 function trSel(id){trId=id;trY=null;trName='';trDate='';trMsg='';trRender();const o=document.getElementById('tov');if(o)o.scrollTop=0}
-function trSet(k,v){const s=S.staff.find(x=>x.id==trId);if(!s)return;s[k]=v;save();trRender();ack('تم الحفظ')}
-function trExp(n){const s=S.staff.find(x=>x.id==trId);if(!s||!s.bls)return tell('سجّل تاريخ الحصول على BLS الأول');const d=new Date(s.bls+'T12:00:00');d.setFullYear(d.getFullYear()+n);s.blx=ymd(d);save();trRender();ack('تم حساب تاريخ الانتهاء')}
-function trClr(){const s=S.staff.find(x=>x.id==trId);if(!s)return;ask('مسح تاريخ BLS للزميل ده؟ (الكورسات هتفضل زي ما هي)',()=>{delete s.bls;delete s.blx;save();trRender()})}
+function trSet(k,v){const s=trAll().find(x=>x.id==trId);if(!s)return;s[k]=v;save();trRender();ack('تم الحفظ')}
+function trExp(n){const s=trAll().find(x=>x.id==trId);if(!s||!s.bls)return tell('سجّل تاريخ الحصول على BLS الأول');const d=new Date(s.bls+'T12:00:00');d.setFullYear(d.getFullYear()+n);s.blx=ymd(d);save();trRender();ack('تم حساب تاريخ الانتهاء')}
+function trClr(){const s=trAll().find(x=>x.id==trId);if(!s)return;ask('مسح تاريخ BLS للزميل ده؟ (الكورسات هتفضل زي ما هي)',()=>{delete s.bls;delete s.blx;save();trRender()})}
 function sugList(){const hide=(S.crsugHide||[]).map(x=>String(x).toLowerCase());const out=[];const seen={};
  const push=n=>{n=String(n||'').trim();if(!n)return;const k=n.toLowerCase();if(k=='bls'||seen[k]||hide.indexOf(k)>=0)return;seen[k]=1;out.push(n)};
  ['خدمة عملاء','GAHAR'].forEach(push);
@@ -1369,9 +1369,11 @@ function sugAdd(n){n=(n||'').trim();if(!n)return;const low=n.toLowerCase();if(lo
  S.crsug=S.crsug||[];if(S.crsug.some(x=>String(x).toLowerCase()==low))return;S.crsug.unshift(n);if(S.crsug.length>12)S.crsug=S.crsug.slice(0,12);save()}
 function trDrop(n){ask('تشيل «'+n+'» من المقترحات؟ الكورسات المسجلة مش هتتمسح',function(){const low=String(n).toLowerCase();
  S.crsugHide=S.crsugHide||[];if(!S.crsugHide.some(x=>String(x).toLowerCase()==low))S.crsugHide.push(n);
- S.crsug=(S.crsug||[]).filter(x=>String(x).toLowerCase()!=low);save();trRender()},'نعم، شيله')} function trNote(v){const s=S.staff.find(x=>x.id==trId);if(!s)return;const t=(v||'').trim();if((s.blsn||'')===t)return;s.blsn=t;save();trRender();ack('اتحفظت الملاحظة')} function trType(v){trName=v||'';const b=$('tadd');if(!b)return;const t=(v||'').trim();b.style.display=t?'':'none';if(t)b.textContent='➕ إضافة «'+t+'»'} function trQuick(n){const s=S.staff.find(x=>x.id==trId);if(!s)return;const d=($('tcd')&&$('tcd').value)||trDate||'';s.crs=s.crs||[];s.crs.push({n:n,d:d});trDate=d;trMsg='✓ اتحفظ';save();trRender();ack('اتضاف: '+n);clearTimeout(window._trt);window._trt=setTimeout(function(){trMsg='';try{trRender()}catch(e){}},3000)} function trAddC(){const s=S.staff.find(x=>x.id==trId);if(!s)return;const n=($('tcn').value||'').trim();if(!n)return tell('اكتب اسم الكورس الأول');const d=$('tcd').value||'';s.crs=s.crs||[];s.crs.push({n:n,d:d});sugAdd(n);trName='';trDate=d;trMsg='✓ اتحفظ';save();trRender();ack('تمت إضافة الكورس');clearTimeout(window._trt);window._trt=setTimeout(function(){trMsg='';try{trRender()}catch(e){}},3000)}
+ S.crsug=(S.crsug||[]).filter(x=>String(x).toLowerCase()!=low);save();trRender()},'نعم، شيله')} function trNote(v){const s=trAll().find(x=>x.id==trId);if(!s)return;const t=(v||'').trim();if((s.blsn||'')===t)return;s.blsn=t;save();trRender();ack('اتحفظت الملاحظة')} function trAddStaff(){const n=($('trn')&&$('trn').value||'').trim();if(!n)return tell('اكتب اسم الزميل الأول');const role=($('trr')&&$('trr').value||'').trim();const sap=($('trs')&&$('trs').value||'').trim();
+ const id=Date.now();S.trStaff=S.trStaff||[];S.trStaff.push({id:id,name:n,role:role,sap:sap,em:'🧑',trOnly:true,lv:21});save();trId=id;trAddOpen=false;trY=null;trRender();ack('اتضاف للتدريب')}
+function trDelStaff(){const s=trAll().find(x=>x.id==trId);if(!s||!s.trOnly)return;ask('تشيل «'+s.name+'» من التدريب؟ كل اللي متسجل له هنا (BLS والكورسات) هيتشال، وباقي البروفايل مش هيتأثر',function(){S.trStaff=(S.trStaff||[]).filter(x=>x.id!=s.id);save();trId=null;trY=null;trAddOpen=false;trRender()},'نعم، شيله')} function trType(v){trName=v||'';const b=$('tadd');if(!b)return;const t=(v||'').trim();b.style.display=t?'':'none';if(t)b.textContent='➕ إضافة «'+t+'»'} function trQuick(n){const s=trAll().find(x=>x.id==trId);if(!s)return;const d=($('tcd')&&$('tcd').value)||trDate||'';s.crs=s.crs||[];s.crs.push({n:n,d:d});trDate=d;trMsg='✓ اتحفظ';save();trRender();ack('اتضاف: '+n);clearTimeout(window._trt);window._trt=setTimeout(function(){trMsg='';try{trRender()}catch(e){}},3000)} function trAddC(){const s=trAll().find(x=>x.id==trId);if(!s)return;const n=($('tcn').value||'').trim();if(!n)return tell('اكتب اسم الكورس الأول');const d=$('tcd').value||'';s.crs=s.crs||[];s.crs.push({n:n,d:d});sugAdd(n);trName='';trDate=d;trMsg='✓ اتحفظ';save();trRender();ack('تمت إضافة الكورس');clearTimeout(window._trt);window._trt=setTimeout(function(){trMsg='';try{trRender()}catch(e){}},3000)}
 function trSave(){
- const s=S.staff.find(x=>x.id==trId);if(!s)return;let ch=0;
+ const s=trAll().find(x=>x.id==trId);if(!s)return;let ch=0;
  const i=$('tbi'),x=$('tbx');
  if(i&&(i.value||'')!==(s.bls||'')){s.bls=i.value||'';ch++}
  if(x&&(x.value||'')!==(s.blx||'')){s.blx=x.value||'';ch++}
@@ -1385,17 +1387,20 @@ function trDelC(i){const s=S.staff.find(x=>x.id==trId);if(!s||!s.crs)return;ask(
 function closeTrain(){const d=document.getElementById('tov');if(d)d.remove();const b=document.getElementById('trbar');if(b)b.remove()}
 function trainHome(){closeTrain();tab='day';cur=null;pf=null;rp=null;render();window.scrollTo(0,0)}
 function trRender(){const b=document.getElementById('tbd');if(!b){const x=document.getElementById('trbar');if(x)x.remove();return}
- if(!S.staff.length){b.innerHTML='<div class="card empty">ابدأ بإضافة الزملاء من تبويب «الزملاء» الأول</div>';return}
- if(!trId||!S.staff.some(s=>s.id==trId))trId=S.staff[0].id;
+ if(!trAll().length){b.innerHTML='<div class="card empty">ابدأ بإضافة الزملاء من تبويب «الزملاء» الأول، أو ضيف زميل للتدريب من تحت</div>';return}
+ if(!trId||!trAll().some(s=>s.id==trId))trId=trAll()[0].id;
  const cy=D().slice(0,4);if(!trY)trY=cy;
- const s=S.staff.find(x=>x.id==trId),st=blsOf(s),all=trList(s);
+ const s=trAll().find(x=>x.id==trId),st=blsOf(s),all=trList(s);
  const ys=[...new Set(all.map(c=>c.d.slice(0,4)).filter(Boolean))].sort().reverse();
  const list=all.filter(c=>trY=='*'||c.d.slice(0,4)==trY);
- const cnt=k=>S.staff.filter(x=>blsOf(x).k==k).length;
+ const cnt=k=>trAll().filter(x=>blsOf(x).k==k).length;
  b.innerHTML=`
  <div class="card" style="padding:11px 12px"><div class="bd" style="margin:0;gap:6px"><span class="b ok">✅ BLS ساري: ${cnt('o')+cnt('s')}</span><span class="b ${cnt('x')?'late':'n'}">${cnt('x')?'⚠️ ':''}منتهي: ${cnt('x')}</span><span class="b n">مش مسجل: ${cnt('n')}</span></div></div>
- <div class="card"><div class="q" style="margin-top:0">👥 اختار الزميل</div><div class="chips" style="gap:6px">${S.staff.map(x=>{const q=blsOf(x);return`<button class="chip" style="padding:8px 12px;font-size:14px;${x.id==trId?'background:var(--pri);color:#fff;border-color:var(--pri)':(q.k=='x'?'background:rgba(220,38,38,.10);border-color:var(--bad);color:var(--bad);font-weight:700':'')}" onclick="trSel(${x.id})"><span style="color:${x.id==trId?'#fff':(q.k=='x'?'var(--bad)':'var(--ok)')}">●</span> ${esc(x.name)}</button>`}).join('')}</div></div>
- <div class="card"><div class="ph" style="margin-bottom:6px">${av(s)}<div style="flex:1"><b style="font-size:17px">${esc(s.name)}</b><div class="sub">${esc(s.role||'')}${s.sap?' · SAP '+esc(s.sap):''}</div></div></div>
+ <div class="card"><div class="q" style="margin-top:0">👥 اختار الزميل</div><div class="chips" style="gap:6px">${trAll().map(x=>{const q=blsOf(x);return`<button class="chip" style="padding:8px 12px;font-size:14px;${x.id==trId?'background:var(--pri);color:#fff;border-color:var(--pri)':(q.k=='x'?'background:rgba(220,38,38,.10);border-color:var(--bad);color:var(--bad);font-weight:700':'')}" onclick="trSel(${x.id})"><span style="color:${x.id==trId?'#fff':(q.k=='x'?'var(--bad)':'var(--ok)')}">●</span> ${esc(x.name)}${x.trOnly?' <span style="opacity:.65;font-size:11px">· تدريب</span>':''}</button>`}).join('')}</div>
+  <div class="chips" style="margin-top:8px;gap:6px"><button class="chip" style="padding:8px 12px;font-size:13px" onclick="trAddOpen=!trAddOpen;trRender()">➕ زميل للتدريب</button></div>
+  ${trAddOpen?`<div style="margin-top:9px"><input id="trn" placeholder="اسم الزميل" oninput="void 0"><div style="display:flex;gap:6px;margin-top:6px"><input id="trr" placeholder="الوظيفة (اختياري)"><input id="trs" inputmode="numeric" placeholder="SAP (اختياري)"></div><button class="btn sm" style="margin-top:8px" onclick="trAddStaff()">➕ إضافة</button><div class="sub" style="margin-top:6px">الزميل ده هيتسجل في التدريب بس — مش هيظهر في اليوم ولا المتابعة ولا السجل ولا الرسالة.</div></div>`:''}</div>
+ <div class="card"><div class="ph" style="margin-bottom:6px">${av(s)}<div style="flex:1"><b style="font-size:17px">${esc(s.name)}</b><div class="sub">${esc(s.role||'')}${s.sap?' · SAP '+esc(s.sap):''}${s.trOnly?' · تدريب فقط':''}</div></div></div>
+  ${s.trOnly?`<div class="chips" style="margin:0 0 6px"><button class="chip" style="padding:7px 12px;font-size:12.5px;color:var(--bad)" onclick="trDelStaff()">🗑️ شيل الزميل من التدريب</button></div>`:''}
   <div style="margin-top:4px"><div class="sub" style="margin-bottom:4px">📅 تاريخ الحصول على BLS</div><input type="date" id="tbi" value="${s.bls||''}" onchange="trSet('bls',this.value)"></div>
   <div style="margin-top:10px"><div class="sub" style="margin-bottom:4px">⏳ تاريخ الانتهاء</div><input type="date" id="tbx" value="${s.blx||''}" onchange="trSet('blx',this.value)"></div>
   <div class="bd" style="margin-top:10px"><span class="b ${st.k=='x'?'late':st.k=='n'?'n':'ok'}">${st.k=='n'?'لسه ما اتسجلش BLS':'BLS '+st.t}</span>${s.blsn?`<span class="sub">📝 ${esc(s.blsn)}</span>`:''}</div>
