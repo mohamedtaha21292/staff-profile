@@ -1356,14 +1356,15 @@ function trSel(id){trId=id;trY=null;trName='';trDate='';trMsg='';trRender();cons
 function trSet(k,v){const s=S.staff.find(x=>x.id==trId);if(!s)return;s[k]=v;save();trRender();ack('تم الحفظ')}
 function trExp(n){const s=S.staff.find(x=>x.id==trId);if(!s||!s.bls)return tell('سجّل تاريخ الحصول على BLS الأول');const d=new Date(s.bls+'T12:00:00');d.setFullYear(d.getFullYear()+n);s.blx=ymd(d);save();trRender();ack('تم حساب تاريخ الانتهاء')}
 function trClr(){const s=S.staff.find(x=>x.id==trId);if(!s)return;ask('مسح تاريخ BLS للزميل ده؟ (الكورسات هتفضل زي ما هي)',()=>{delete s.bls;delete s.blx;save();trRender()})}
-function sugList(){const base=['BLS','خدمة عملاء','GAHAR'];const hide=(S.crsugHide||[]).map(x=>String(x).toLowerCase());const out=[];const seen={};
- const push=n=>{n=String(n||'').trim();if(!n)return;const k=n.toLowerCase();if(seen[k]||hide.indexOf(k)>=0)return;seen[k]=1;out.push(n)};
+function sugList(){const hide=(S.crsugHide||[]).map(x=>String(x).toLowerCase());const out=[];const seen={};
+ const push=n=>{n=String(n||'').trim();if(!n)return;const k=n.toLowerCase();if(k=='bls'||seen[k]||hide.indexOf(k)>=0)return;seen[k]=1;out.push(n)};
+ ['خدمة عملاء','GAHAR'].forEach(push);
  (S.crsug||[]).forEach(push);
  const rec=[];(S.staff||[]).forEach(s=>(s.crs||[]).forEach(c=>rec.push({n:c.n,d:c.d||''})));
  rec.sort((a,b)=>String(b.d||'').localeCompare(String(a.d||'')));
  rec.forEach(c=>push(c.n));
- return out.filter(n=>base.every(b=>b.toLowerCase()!=String(n).toLowerCase()))}
-function sugAdd(n){n=(n||'').trim();if(!n)return;const base=['BLS','خدمة عملاء','GAHAR'];const low=n.toLowerCase();if(base.some(b=>b.toLowerCase()==low))return;
+ return out}
+function sugAdd(n){n=(n||'').trim();if(!n)return;const low=n.toLowerCase();if(low=='bls')return;
  S.crsugHide=(S.crsugHide||[]).filter(x=>String(x).toLowerCase()!=low);
  S.crsug=S.crsug||[];if(S.crsug.some(x=>String(x).toLowerCase()==low))return;S.crsug.unshift(n);if(S.crsug.length>12)S.crsug=S.crsug.slice(0,12);save()}
 function trDrop(n){ask('تشيل «'+n+'» من المقترحات؟ الكورسات المسجلة مش هتتمسح',function(){const low=String(n).toLowerCase();
@@ -1381,9 +1382,9 @@ function trSave(){
  trRender();toast('✓ تم الحفظ');
  clearTimeout(window._trt);window._trt=setTimeout(function(){trMsg='';try{trRender()}catch(e){}},3200)}
 function trDelC(i){const s=S.staff.find(x=>x.id==trId);if(!s||!s.crs)return;ask('مسح الكورس ده؟',()=>{s.crs.splice(i,1);save();trRender()})}
-function closeTrain(){const d=document.getElementById('tov');if(d)d.remove()}
+function closeTrain(){const d=document.getElementById('tov');if(d)d.remove();const b=document.getElementById('trbar');if(b)b.remove()}
 function trainHome(){closeTrain();tab='day';cur=null;pf=null;rp=null;render();window.scrollTo(0,0)}
-function trRender(){const b=document.getElementById('tbd');if(!b)return;
+function trRender(){const b=document.getElementById('tbd');if(!b){const x=document.getElementById('trbar');if(x)x.remove();return}
  if(!S.staff.length){b.innerHTML='<div class="card empty">ابدأ بإضافة الزملاء من تبويب «الزملاء» الأول</div>';return}
  if(!trId||!S.staff.some(s=>s.id==trId))trId=S.staff[0].id;
  const cy=D().slice(0,4);if(!trY)trY=cy;
@@ -1405,15 +1406,13 @@ function trRender(){const b=document.getElementById('tbd');if(!b)return;
   ${list.length?`<div class="list">${list.map(c=>`<div><span>${esc(c.n)}</span><span style="display:flex;gap:6px;align-items:center;flex:none"><span class="sub">${c.d?AR(c.d,{day:'numeric',month:'short',year:'numeric'}):'—'}</span><button class="btn del" onclick="trDelC(${c.i})">🗑️</button></span></div>`).join('')}</div>`:`<div class="sub">مفيش كورسات مسجلة ${trY=='*'?'خالص':'في '+trY}</div>`}
   <div style="margin-top:8px"><div class="sub" style="margin-bottom:4px">📅 تاريخ الكورس</div><input type="date" id="tcd" value="${trDate||(trY=='*'?D():trY+'-'+D().slice(5))}" onchange="trDate=this.value"></div>
   <div class="sub" style="margin:9px 0 4px">➕ ضيف كورس بضغطة</div>
-  <div class="chips" style="gap:6px">${['BLS','خدمة عملاء','GAHAR'].map(t=>`<button class="chip" style="padding:8px 12px;font-size:13.5px" onclick="trQuick('${t}')">${t}</button>`).join('')}${sugList().map(t=>`<span style="display:inline-flex;align-items:center;border:1px solid var(--bd);border-radius:999px;overflow:hidden;background:var(--bg)"><button class="chip" style="border:0;border-radius:0;padding:8px 3px 8px 12px;font-size:13.5px" data-n="${esc(t)}" onclick="trQuick(this.dataset.n)">${esc(t)}</button><button style="border:0;background:transparent;color:var(--mut);padding:8px 9px 8px 5px;font:inherit;font-size:12px;line-height:1;cursor:pointer" data-n="${esc(t)}" onclick="trDrop(this.dataset.n)" title="شيل المقترح">✕</button></span>`).join('')}</div>
+  <div class="chips" style="gap:6px"><button class="chip" style="padding:8px 12px;font-size:13.5px" onclick="trQuick('BLS')">BLS</button>${sugList().map(t=>`<span style="display:inline-flex;align-items:center;border:1px solid var(--bd);border-radius:999px;overflow:hidden;background:var(--bg)"><button class="chip" style="border:0;border-radius:0;padding:8px 3px 8px 12px;font-size:13.5px" data-n="${esc(t)}" onclick="trQuick(this.dataset.n)">${esc(t)}</button><button style="border:0;background:transparent;color:var(--mut);padding:8px 9px 8px 5px;font:inherit;font-size:12px;line-height:1;cursor:pointer" data-n="${esc(t)}" onclick="trDrop(this.dataset.n)" title="شيل المقترح">✕</button></span>`).join('')}</div>
   <div style="margin-top:9px"><input id="tcn" list="tcl" value="${esc(trName)}" placeholder="كورس تاني؟ اكتب اسمه هنا" oninput="trType(this.value)"></div>
   <datalist id="tcl">${['BLS','خدمة عملاء','GAHAR'].map(t=>`<option value="${t}">`).join('')}</datalist>
   <button class="btn sm" id="tadd" style="margin:8px 0 0;${trName.trim()?'':'display:none'}" onclick="trAddC()">➕ إضافة «${esc(trName.trim())}»</button></div>
- <div style="position:sticky;bottom:0;padding:10px 0 6px;margin-top:6px;background:linear-gradient(180deg,rgba(238,244,244,0),var(--bg) 35%)">
-  ${trMsg?`<div class="okc" style="text-align:center;font-weight:800;margin-bottom:8px;font-size:15px">${trMsg}</div>`:''}
-  <button class="btn" onclick="trSave()">💾 حفظ البيانات</button>
- </div>
- <div style="height:84px"></div>`;
+ <div style="height:96px"></div>`;
+ if(!document.getElementById('trbar')){const bar=document.createElement('div');bar.id='trbar';bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:70;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(238,244,244,0),var(--bg) 40%);pointer-events:none';bar.innerHTML='<div style="max-width:520px;margin:0 auto;pointer-events:auto" id="trbarin"></div>';document.body.appendChild(bar)}
+ const _tbi=document.getElementById('trbarin');if(_tbi)_tbi.innerHTML=`${trMsg?`<div class="okc" style="text-align:center;font-weight:800;margin-bottom:8px;font-size:15px">${trMsg}</div>`:''}<button class="btn" onclick="trSave()">💾 حفظ البيانات</button>`;
 }
 function qSel(){return QS.find(x=>x[0]==+document.getElementById('qs').value)}
 function openQuran(){
