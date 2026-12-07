@@ -1357,7 +1357,7 @@ function trSel(id){trId=id;trY=null;trName='';trDate='';trMsg='';trRender();cons
 function trSet(k,v){const s=S.staff.find(x=>x.id==trId);if(!s)return;s[k]=v;save();trRender();ack('تم الحفظ')}
 function trExp(n){const s=S.staff.find(x=>x.id==trId);if(!s||!s.bls)return tell('سجّل تاريخ الحصول على BLS الأول');const d=new Date(s.bls+'T12:00:00');d.setFullYear(d.getFullYear()+n);s.blx=ymd(d);save();trRender();ack('تم حساب تاريخ الانتهاء')}
 function trClr(){const s=S.staff.find(x=>x.id==trId);if(!s)return;ask('مسح تاريخ BLS للزميل ده؟ (الكورسات هتفضل زي ما هي)',()=>{delete s.bls;delete s.blx;save();trRender()})}
-function trAddC(){const s=S.staff.find(x=>x.id==trId);if(!s)return;const n=($('tcn').value||'').trim();if(!n)return tell('اكتب اسم الكورس الأول');const d=$('tcd').value||'';s.crs=s.crs||[];s.crs.push({n:n,d:d});trName='';trDate='';trMsg='✓ اتحفظ';save();trRender();ack('تمت إضافة الكورس');clearTimeout(window._trt);window._trt=setTimeout(function(){trMsg='';try{trRender()}catch(e){}},3000)}
+function trType(v){trName=v||'';const b=$('tadd');if(!b)return;const t=(v||'').trim();b.style.display=t?'':'none';if(t)b.textContent='➕ إضافة «'+t+'»'} function trQuick(n){const s=S.staff.find(x=>x.id==trId);if(!s)return;const d=($('tcd')&&$('tcd').value)||trDate||'';s.crs=s.crs||[];s.crs.push({n:n,d:d});trDate=d;trMsg='✓ اتحفظ';save();trRender();ack('اتضاف: '+n);clearTimeout(window._trt);window._trt=setTimeout(function(){trMsg='';try{trRender()}catch(e){}},3000)} function trAddC(){const s=S.staff.find(x=>x.id==trId);if(!s)return;const n=($('tcn').value||'').trim();if(!n)return tell('اكتب اسم الكورس الأول');const d=$('tcd').value||'';s.crs=s.crs||[];s.crs.push({n:n,d:d});trName='';trDate=d;trMsg='✓ اتحفظ';save();trRender();ack('تمت إضافة الكورس');clearTimeout(window._trt);window._trt=setTimeout(function(){trMsg='';try{trRender()}catch(e){}},3000)}
 function trSave(){
  const s=S.staff.find(x=>x.id==trId);if(!s)return;let ch=0;
  const i=$('tbi'),x=$('tbx');
@@ -1390,15 +1390,17 @@ function trRender(){const b=document.getElementById('tbd');if(!b)return;
  <div class="card"><div class="row" style="align-items:center"><b style="flex:1">🎓 كورسات الزميل</b><span class="sub" style="flex:none">${all.length} كورس</span></div>
   <div class="chips" style="margin:8px 0">${[cy,...ys.filter(y=>y!=cy)].map(y=>`<button class="chip" style="padding:7px 12px;font-size:13px;${trY==y?'background:var(--pri);color:#fff;border-color:var(--pri)':''}" onclick="trY='${y}';trRender()">${y}</button>`).join('')}<button class="chip" style="padding:7px 12px;font-size:13px;${trY=='*'?'background:var(--pri);color:#fff;border-color:var(--pri)':''}" onclick="trY='*';trRender()">الكل</button></div>
   ${list.length?`<div class="list">${list.map(c=>`<div><span>${esc(c.n)}</span><span style="display:flex;gap:6px;align-items:center;flex:none"><span class="sub">${c.d?AR(c.d,{day:'numeric',month:'short',year:'numeric'}):'—'}</span><button class="btn del" onclick="trDelC(${c.i})">🗑️</button></span></div>`).join('')}</div>`:`<div class="sub">مفيش كورسات مسجلة ${trY=='*'?'خالص':'في '+trY}</div>`}
-  <div style="margin-top:10px"><input id="tcn" list="tcl" value="${esc(trName)}" placeholder="اسم الكورس (أو اختار من المقترح)" oninput="trName=this.value"></div>
   <div style="margin-top:8px"><div class="sub" style="margin-bottom:4px">📅 تاريخ الكورس</div><input type="date" id="tcd" value="${trDate||(trY=='*'?D():trY+'-'+D().slice(5))}" onchange="trDate=this.value"></div>
+  <div class="sub" style="margin:9px 0 4px">➕ ضيف كورس بضغطة</div>
+  <div class="chips" style="gap:6px">${['BLS','خدمة عملاء','GAHAR'].map(t=>`<button class="chip" style="padding:8px 12px;font-size:13.5px" onclick="trQuick('${t}')">${t}</button>`).join('')}</div>
+  <div style="margin-top:9px"><input id="tcn" list="tcl" value="${esc(trName)}" placeholder="كورس تاني؟ اكتب اسمه هنا" oninput="trType(this.value)"></div>
   <datalist id="tcl">${['BLS','خدمة عملاء','GAHAR'].map(t=>`<option value="${t}">`).join('')}</datalist>
-  <button class="btn sm" style="margin:8px 0 0" onclick="trAddC()">➕ إضافة كورس</button></div>
+  <button class="btn sm" id="tadd" style="margin:8px 0 0;${trName.trim()?'':'display:none'}" onclick="trAddC()">➕ إضافة «${esc(trName.trim())}»</button></div>
  <div style="position:sticky;bottom:0;padding:10px 0 6px;margin-top:6px;background:linear-gradient(180deg,rgba(238,244,244,0),var(--bg) 35%)">
   ${trMsg?`<div class="okc" style="text-align:center;font-weight:800;margin-bottom:8px;font-size:15px">${trMsg}</div>`:''}
   <button class="btn" onclick="trSave()">💾 حفظ البيانات</button>
  </div>
- <div style="height:10px"></div>`;
+ <div style="height:84px"></div>`;
 }
 function qSel(){return QS.find(x=>x[0]==+document.getElementById('qs').value)}
 function openQuran(){
