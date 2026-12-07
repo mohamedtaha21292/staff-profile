@@ -391,6 +391,8 @@ function years(){return [...new Set(months().map(m=>m.slice(0,4)))]}
 const pl=m=>!m?'كل الفترات':m.length==4?'سنة '+m:AR(m+'-01',{month:'long',year:'numeric'});
 function logSel(){return`<div class="card"><div class="sub" style="margin-bottom:6px">عرض السجل</div><select onchange="lmon=this.value;render()"><option value="">آخر 31 يوم</option>${months().map(m=>`<option value="${m}" ${m==lmon?'selected':''}>${AR(m+'-01',{month:'long',year:'numeric'})}</option>`).join('')}</select></div>`}
 function bkCard(){return`<div class="card" style="margin-top:14px"><div class="q" style="margin-top:0">💾 نسخة احتياطية للبيانات</div><div class="sub" style="margin-bottom:8px;line-height:1.7">البيانات بتتحفظ على الموبايل لسنين. اعمل نسخة احتياطية آخر كل شهر وابعتها لنفسك (واتساب أو ملاحظات) عشان لو الموبايل اتغيّر أو اتمسح المتصفح ترجّعها.</div>
+<button class="btn sm" onclick="bkLink()">🔗 لينك جاهز للكمبيوتر — انسخه وافتحه في كروم</button>
+<div class="sub" style="margin:-2px 0 10px;line-height:1.7">اللينك فيه بياناتك في آخر الرابط نفسه، ومش بيتبعت لأي سيرفر. ابعته لنفسك على واتساب، وافتحه في كروم على الكمبيوتر: البيانات بتتحمل لوحدها وبتضيف الناقص بس.</div>
 <button class="btn sm" onclick="bkCopy()">📋 نسخ كل البيانات</button>
 <textarea id="bk" rows="3" placeholder="هنا بتلصق النسخة الاحتياطية للاسترجاع"></textarea>
 <button class="btn gh sm" style="margin:8px 0 0" onclick="bkRestore()">⬆️ دمج النسخة (بيضيف الناقص بس)</button>
@@ -402,6 +404,26 @@ function snapList(){const a=snapGet();if(!a.length)return'';return`<div class="s
 function snapRestore(i){const x=snapGet()[i];if(!x)return;let o;try{o=JSON.parse(x.j)}catch(e){return tell('النسخة دي تالفة')}
  ask('استرجاع النسخة دي؟ بياناتك الحالية هتتحفظ كنسخة تلقائية قبل ما تتبدل.',()=>{snapT();S=o;save();cur=null;pf=null;render();tell('تم الاسترجاع ✓')},'نعم، استرجع')}
 function bkShow(x){const a=$('bk');a.value=x;a.focus();a.select();tell('انسخ النص اللي ظهر في الخانة بإيدك (اضغط مطولًا ← تحديد الكل ← نسخ)')}
+function b64u(u){let s='';const CH=0x8000;for(let i=0;i<u.length;i+=CH)s+=String.fromCharCode.apply(null,u.subarray(i,i+CH));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function mkLink(){const j=JSON.stringify(S);let h='';
+ if(window.CompressionStream){try{const b=new Blob([j]).stream().pipeThrough(new CompressionStream('deflate-raw'));const buf=await new Response(b).arrayBuffer();h='#z='+b64u(new Uint8Array(buf))}catch(e){}}
+ if(!h)h='#d='+b64u(new TextEncoder().encode(j));
+ return location.origin+location.pathname+h}
+async function bkLink(){
+ let L;try{L=await mkLink()}catch(e){return tell('مش قادر أعمل اللينك هنا. استخدم «نسخ كل البيانات»')}
+ const n=L.length;let ok=false;try{await navigator.clipboard.writeText(L);ok=true}catch(e){}
+ const big=n>55000?'<div class="warn" style="margin-top:8px">اللينك طويل ('+n+' حرف) وواتساب ممكن يرفضه. ابعته على تليجرام أو إيميل، أو استخدم «نسخ كل البيانات».</div>':'';
+ $('im').innerHTML=`<div class="imb"><div class="q" style="margin-top:0">🔗 لينك جاهز للكمبيوتر</div>
+ <div class="sub" style="line-height:1.8;margin-bottom:8px">${ok?'✅ اللينك اتنسخ.':'اللينك تحت — دوس عليه مطوّل وانسخه.'} ابعته لنفسك على واتساب، وافتحه في كروم على الكمبيوتر: البيانات هتتحمل لوحدها، وبتضيف الناقص بس من غير ما تمسح حاجة موجودة.</div>
+ <textarea id="lkb" rows="3" readonly onclick="this.select()" style="font-size:11px;direction:ltr">${esc(L)}</textarea>
+ ${big}
+ <a class="wa" style="margin-top:10px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(L)}">📲 ابعته لنفسك على واتساب</a>
+ <button class="btn" style="margin-top:8px" onclick="bkCopyLink()">📋 نسخ اللينك</button>
+ <button class="btn gh" style="margin-top:8px" onclick="closeImg()">إغلاق</button>
+ <div class="sub" style="margin-top:8px;font-size:12px">طول اللينك ${n} حرف · ${S.staff.length} زميل · ${S.att.length} يوم حضور · ${S.notes.length} ملاحظة · ${S.ev.length} تقييم</div></div>`;
+ $('im').style.display='block';$('im').scrollTop=0;
+}
+function bkCopyLink(){const a=$('lkb');if(!a)return;navigator.clipboard.writeText(a.value).then(()=>toast('✓ اللينك اتنسخ'),()=>{a.focus();a.select();tell('انسخ اللينك من الخانة بإيدك')})}
 function bkCopy(){const x=JSON.stringify(S);try{navigator.clipboard.writeText(x).then(()=>tell('تم نسخ كل البيانات ✓ الصقها في ملاحظات أو ابعتها لنفسك على واتساب'),()=>bkShow(x))}catch(e){bkShow(x)}}
 function bkRestore(){const v=($('bk').value||'').trim();if(!v)return tell('ألصق نص النسخة الاحتياطية في الخانة الأول');
  let o;try{o=JSON.parse(v)}catch(e){return tell('النص ده مش نسخة صحيحة')}
