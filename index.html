@@ -1336,7 +1336,7 @@ function tkSet(i){const x=(TKR[tkR]||[])[2][i];if(!x)return;tkI=i;const f=docume
  document.querySelectorAll('#tkq .tkb').forEach(b=>{const on=+b.dataset.i==i;b.style.background=on?'var(--pri)':'none';b.style.color=on?'#fff':'var(--tx)'})}
 function quranBanner(){return`<div class="card" onclick="openQuran()" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:30px">📖</span><div style="flex:1"><b>القرآن الكريم</b><div class="sub">بصوت الشيخ محمد أحمد حسن · ابعت آية أو سورة لأي زميل</div></div><span class="ar2">‹</span></div>`}
 /* ===== Staff.Training: BLS + كورسات لكل زميل ===== */
-let trId=null,trY=null;
+let trId=null,trY=null,trName='',trDate='',trMsg='';
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 function blsOf(s){const x=s&&s.blx;if(!x)return{k:'n',t:'مش مسجل',c:'var(--mut)'};
  const d=Math.round((new Date(x+'T12:00:00')-new Date(D()+'T12:00:00'))/864e5);
@@ -1353,11 +1353,21 @@ function openTrain(id){if(document.getElementById('tov')){if(id){trId=id;trY=nul
  document.body.appendChild(d);
  trId=id||(S.staff[0]?S.staff[0].id:null);trY=null;trRender();
 }
-function trSel(id){trId=id;trY=null;trRender();const o=document.getElementById('tov');if(o)o.scrollTop=0}
+function trSel(id){trId=id;trY=null;trName='';trDate='';trMsg='';trRender();const o=document.getElementById('tov');if(o)o.scrollTop=0}
 function trSet(k,v){const s=S.staff.find(x=>x.id==trId);if(!s)return;s[k]=v;save();trRender();ack('تم الحفظ')}
 function trExp(n){const s=S.staff.find(x=>x.id==trId);if(!s||!s.bls)return tell('سجّل تاريخ الحصول على BLS الأول');const d=new Date(s.bls+'T12:00:00');d.setFullYear(d.getFullYear()+n);s.blx=ymd(d);save();trRender();ack('تم حساب تاريخ الانتهاء')}
 function trClr(){const s=S.staff.find(x=>x.id==trId);if(!s)return;ask('مسح تاريخ BLS للزميل ده؟ (الكورسات هتفضل زي ما هي)',()=>{delete s.bls;delete s.blx;save();trRender()})}
-function trAddC(){const s=S.staff.find(x=>x.id==trId);if(!s)return;const n=($('tcn').value||'').trim();if(!n)return tell('اكتب اسم الكورس الأول');const d=$('tcd').value||'';s.crs=s.crs||[];s.crs.push({n:n,d:d});save();trRender();ack('تمت إضافة الكورس')}
+function trAddC(){const s=S.staff.find(x=>x.id==trId);if(!s)return;const n=($('tcn').value||'').trim();if(!n)return tell('اكتب اسم الكورس الأول');const d=$('tcd').value||'';s.crs=s.crs||[];s.crs.push({n:n,d:d});trName='';trDate='';trMsg='✓ اتحفظ';save();trRender();ack('تمت إضافة الكورس');clearTimeout(window._trt);window._trt=setTimeout(function(){trMsg='';try{trRender()}catch(e){}},3000)}
+function trSave(){
+ const s=S.staff.find(x=>x.id==trId);if(!s)return;let ch=0;
+ const i=$('tbi'),x=$('tbx');
+ if(i&&(i.value||'')!==(s.bls||'')){s.bls=i.value||'';ch++}
+ if(x&&(x.value||'')!==(s.blx||'')){s.blx=x.value||'';ch++}
+ const n=($('tcn')&&$('tcn').value||'').trim();
+ if(n){s.crs=s.crs||[];s.crs.push({n:n,d:($('tcd')&&$('tcd').value)||''});trName='';trDate='';ch++}
+ save();trMsg=ch?'✓ اتحفظ':'✓ كله محفوظ';
+ trRender();toast('✓ تم الحفظ');
+ clearTimeout(window._trt);window._trt=setTimeout(function(){trMsg='';try{trRender()}catch(e){}},3200)}
 function trDelC(i){const s=S.staff.find(x=>x.id==trId);if(!s||!s.crs)return;ask('مسح الكورس ده؟',()=>{s.crs.splice(i,1);save();trRender()})}
 function closeTrain(){const d=document.getElementById('tov');if(d)d.remove()}
 function trainHome(){closeTrain();tab='day';cur=null;pf=null;rp=null;render();window.scrollTo(0,0)}
@@ -1373,17 +1383,21 @@ function trRender(){const b=document.getElementById('tbd');if(!b)return;
  <div class="card" style="padding:11px 12px"><div class="bd" style="margin:0;gap:6px"><span class="b ok">✅ BLS ساري: ${cnt('o')+cnt('s')}</span><span class="b late">⚠️ منتهي: ${cnt('x')}</span><span class="b n">مش مسجل: ${cnt('n')}</span></div></div>
  <div class="card"><div class="q" style="margin-top:0">👥 اختار الزميل</div><div class="chips" style="gap:6px">${S.staff.map(x=>{const q=blsOf(x);return`<button class="chip" style="padding:8px 12px;font-size:14px;${x.id==trId?'background:var(--pri);color:#fff;border-color:var(--pri)':''}" onclick="trSel(${x.id})"><span style="color:${x.id==trId?'#fff':q.c}">●</span> ${esc(x.name)}</button>`}).join('')}</div></div>
  <div class="card"><div class="ph" style="margin-bottom:6px">${av(s)}<div style="flex:1"><b style="font-size:17px">${esc(s.name)}</b><div class="sub">${esc(s.role||'')}${s.sap?' · SAP '+esc(s.sap):''}</div></div></div>
-  <div style="margin-top:4px"><div class="sub" style="margin-bottom:4px">📅 تاريخ الحصول على BLS</div><input type="date" value="${s.bls||''}" onchange="trSet('bls',this.value)"></div>
-  <div style="margin-top:10px"><div class="sub" style="margin-bottom:4px">⏳ تاريخ الانتهاء</div><input type="date" value="${s.blx||''}" onchange="trSet('blx',this.value)"></div>
+  <div style="margin-top:4px"><div class="sub" style="margin-bottom:4px">📅 تاريخ الحصول على BLS</div><input type="date" id="tbi" value="${s.bls||''}" onchange="trSet('bls',this.value)"></div>
+  <div style="margin-top:10px"><div class="sub" style="margin-bottom:4px">⏳ تاريخ الانتهاء</div><input type="date" id="tbx" value="${s.blx||''}" onchange="trSet('blx',this.value)"></div>
   <div class="bd" style="margin-top:10px"><span class="b ${st.k=='x'?'late':st.k=='n'?'n':'ok'}">${st.k=='n'?'لسه ما اتسجلش BLS':'BLS '+st.t}</span></div>
   <div class="chips" style="margin-top:10px">${s.bls?`<button class="chip" style="padding:8px 12px;font-size:13px" onclick="trExp(2)">الانتهاء = الحصول + سنتين</button><button class="chip" style="padding:8px 12px;font-size:13px" onclick="trExp(1)">+ سنة</button>`:''}${(s.bls||s.blx)?`<button class="chip" style="padding:8px 12px;font-size:13px;color:var(--bad)" onclick="trClr()">🧹 مسح BLS</button>`:''}</div></div>
  <div class="card"><div class="row" style="align-items:center"><b style="flex:1">🎓 كورسات الزميل</b><span class="sub" style="flex:none">${all.length} كورس</span></div>
   <div class="chips" style="margin:8px 0">${[cy,...ys.filter(y=>y!=cy)].map(y=>`<button class="chip" style="padding:7px 12px;font-size:13px;${trY==y?'background:var(--pri);color:#fff;border-color:var(--pri)':''}" onclick="trY='${y}';trRender()">${y}</button>`).join('')}<button class="chip" style="padding:7px 12px;font-size:13px;${trY=='*'?'background:var(--pri);color:#fff;border-color:var(--pri)':''}" onclick="trY='*';trRender()">الكل</button></div>
   ${list.length?`<div class="list">${list.map(c=>`<div><span>${esc(c.n)}</span><span style="display:flex;gap:6px;align-items:center;flex:none"><span class="sub">${c.d?AR(c.d,{day:'numeric',month:'short',year:'numeric'}):'—'}</span><button class="btn del" onclick="trDelC(${c.i})">🗑️</button></span></div>`).join('')}</div>`:`<div class="sub">مفيش كورسات مسجلة ${trY=='*'?'خالص':'في '+trY}</div>`}
-  <div style="margin-top:10px"><input id="tcn" list="tcl" placeholder="اسم الكورس (أو اختار من المقترح)"></div>
-  <div style="margin-top:8px"><div class="sub" style="margin-bottom:4px">📅 تاريخ الكورس</div><input type="date" id="tcd" value="${trY=='*'?D():trY+'-'+D().slice(5)}"></div>
+  <div style="margin-top:10px"><input id="tcn" list="tcl" value="${esc(trName)}" placeholder="اسم الكورس (أو اختار من المقترح)" oninput="trName=this.value"></div>
+  <div style="margin-top:8px"><div class="sub" style="margin-bottom:4px">📅 تاريخ الكورس</div><input type="date" id="tcd" value="${trDate||(trY=='*'?D():trY+'-'+D().slice(5))}" onchange="trDate=this.value"></div>
   <datalist id="tcl">${['BLS','خدمة عملاء','GAHAR'].map(t=>`<option value="${t}">`).join('')}</datalist>
   <button class="btn sm" style="margin:8px 0 0" onclick="trAddC()">➕ إضافة كورس</button></div>
+ <div style="position:sticky;bottom:0;padding:10px 0 6px;margin-top:6px;background:linear-gradient(180deg,rgba(238,244,244,0),var(--bg) 35%)">
+  ${trMsg?`<div class="okc" style="text-align:center;font-weight:800;margin-bottom:8px;font-size:15px">${trMsg}</div>`:''}
+  <button class="btn" onclick="trSave()">💾 حفظ BLS والكورسات</button>
+ </div>
  <div style="height:10px"></div>`;
 }
 function qSel(){return QS.find(x=>x[0]==+document.getElementById('qs').value)}
