@@ -330,6 +330,7 @@ function delX(i){const s=S.staff.find(x=>x.id==pf);if(!s||!s.x)return;ask('مس�
 function linesFrom(txt){return txt.split('\n').map(l=>!l.trim()?'#gap':(l.startsWith('•')||l.startsWith('   -'))?l:'#h:'+l)}
 function repImg(){const s=S.staff.find(x=>x.id==rp);if(!s)return;const tx=repText(s,mon).split('\n');mkImg(tx[0].replace('📋 ',''),s,linesFrom(tx.slice(3).join('\n')),[],D())}
 function rr(x,a,b,w,h,r,fill){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();x.fillStyle=fill;x.fill()}
+function LS(t){return '\u202A'+t+'\u202C'}
 async function mkImg(title,s,L,mark,dstr,tstr){
  try{await Promise.all(['400 26px','700 30px','800 40px'].map(f=>document.fonts.load(f+' Cairo','مستشفى العربي 123')))}catch(e){}
  const W=900,P=50,FF="Cairo,'Segoe UI',Tahoma,system-ui,sans-serif",TEAL='#0f5a5f',MU='#5f7780',TX='#1b2a33';
@@ -369,8 +370,8 @@ async function mkImg(title,s,L,mark,dstr,tstr){
   y+=r.h;
  });
  y+=24;x.fillStyle='#d5e3e4';x.fillRect(P,y,W-2*P,2);
- x.direction='ltr';x.textAlign='center';x.fillStyle=MU;x.font='600 28px '+FF;x.fillText('H.N. Endoscopy',W/2,y+54);
- x.fillStyle=TEAL;x.font='800 42px '+FF;x.fillText('MR. Mohamed Taha',W/2,y+110);x.direction='rtl';
+ x.direction='ltr';x.textAlign='center';x.fillStyle=MU;x.font='600 34px '+FF;x.fillText(LS('H.N. Endoscopy'),W/2,y+52);
+ x.fillStyle=TEAL;x.font='800 36px '+FF;x.fillText(LS('MR. Mohamed Taha'),W/2,y+102);x.direction='rtl';
  x.fillStyle=MU;x.font='400 21px '+FF;x.fillText('تاريخ ووقت الإصدار: '+isd+' - '+tm,W/2,y+160);
  x.strokeStyle=TEAL;x.lineWidth=8;x.strokeRect(4,4,W-8,H-8);
  imgUrl=c.toDataURL('image/png');imgMark=mark||[];imgSid=s.id;showImg();
@@ -1034,8 +1035,8 @@ async function mkTeamImg(){
    i.sl.forEach((ln,k)=>{x.fillStyle=MU;x.font='400 21px '+FF;x.fillText(ln,W-P-IP,yy+(k+1)*32-8)});yy+=i.sl.length*32;
    if(n<b.it.length-1){x.fillStyle='#d5e3e4';x.fillRect(P+IP,yy+8,W-2*P-2*IP,2)}yy+=18});
   y+=b.h2});
- y+=30;x.direction='ltr';x.textAlign='center';x.fillStyle=MU;x.font='600 26px '+FF;x.fillText('H.N. Endoscopy',W/2,y+40);
- x.fillStyle=TEAL;x.font='800 42px '+FF;x.fillText('MR. Mohamed Taha',W/2,y+94);x.direction='rtl';
+ y+=30;x.direction='ltr';x.textAlign='center';x.fillStyle=MU;x.font='600 34px '+FF;x.fillText(LS('H.N. Endoscopy'),W/2,y+42);
+ x.fillStyle=TEAL;x.font='800 36px '+FF;x.fillText(LS('MR. Mohamed Taha'),W/2,y+94);x.direction='rtl';
  x.strokeStyle=TEAL;x.lineWidth=8;x.strokeRect(4,4,W-8,H-8);
  imgUrl=c.toDataURL('image/png');imgMark=[];imgSid=null;if(!(await tryShareImg()))showTeamImg();
 }
@@ -1052,7 +1053,7 @@ const FFN="Cairo,'Segoe UI',Tahoma,system-ui,sans-serif";
 async function fontsReady(){try{await Promise.all(['400 26px','700 30px','800 40px'].map(f=>document.fonts.load(f+' Cairo','مستشفى العربي 123')))}catch(e){}}
 async function tryShareImg(){try{const b=atob(imgUrl.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const f=new File([u],'elaraby-endoscopy.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return true}}catch(e){if(e&&e.name=='AbortError')return true}return false}
 function drawHdr(x,W,P,FF){const g=x.createLinearGradient(0,0,W,170);g.addColorStop(0,'#0a434a');g.addColorStop(1,'#14707a');x.fillStyle=g;x.fillRect(0,0,W,170);rr(x,W-P-96,37,96,96,22,'#fff');try{x.drawImage(document.querySelector('.lg img'),W-P-80,53,64,64)}catch(e){}x.fillStyle='#fff';x.textAlign='right';x.font='800 44px '+FF;x.fillText('مستشفى العربي',W-P-120,90);x.font='500 24px '+FF;x.fillText('قسم المناظير · Endoscopy Unit',W-P-120,130)}
-function drawSign(x,W,y,FF){x.direction='ltr';x.textAlign='center';x.fillStyle='#5f7780';x.font='600 26px '+FF;x.fillText('H.N. Endoscopy',W/2,y);x.fillStyle='#0f5a5f';x.font='800 42px '+FF;x.fillText('MR. Mohamed Taha',W/2,y+54);x.direction='rtl';x.textAlign='right'}
+function drawSign(x,W,y,FF){x.direction='ltr';x.textAlign='center';x.fillStyle='#5f7780';x.font='600 34px '+FF;x.fillText(LS('H.N. Endoscopy'),W/2,y);x.fillStyle='#0f5a5f';x.font='800 36px '+FF;x.fillText(LS('MR. Mohamed Taha'),W/2,y+50);x.direction='rtl';x.textAlign='right'}
 function showPlainImg(t){const s=S.staff.find(x=>x.id==imgSid);
  $('im').innerHTML=`<div class="imb"><div class="sub" style="text-align:center;margin-bottom:8px">${esc(t)} — اضغط مطولًا على الصورة لحفظها</div><img src="${imgUrl}" alt="">${s?waStaffBtn(s)+'<button class="btn gh" style="margin-top:8px" onclick="shareImg()">📤 مشاركة بخيارات الموبايل</button>':'<button class="btn" style="margin-top:10px" onclick="shareImg()">📤 مشاركة الصورة (اختار الجروب)</button><a class="wa" style="margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/">📲 فتح واتساب</a>'}<button class="btn gh" style="margin-top:8px" onclick="closeImg()">إغلاق</button></div>`;$('im').style.display='block';$('im').scrollTop=0}
 async function staffCardImg(id){
