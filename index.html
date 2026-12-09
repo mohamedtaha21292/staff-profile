@@ -151,6 +151,8 @@ a.wa.mini{background:#25D366;color:#fff;border:0;font-weight:700}
 details.card summary{list-style:none}
 .gbox{border:1.5px solid #7c6bd6;border-radius:12px;padding:8px;margin-top:12px}
 .gch{display:block;width:100%;text-align:right;font-size:13.5px;padding:9px 12px;border-radius:12px;margin-bottom:6px;line-height:1.9;border-color:#7c6bd6;background:rgba(124,107,214,.08)}
+.g2c{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.g2c .gch{margin-bottom:0;font-size:12px;padding:8px 9px;line-height:1.65;text-align:right}
 .ts{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:#16a34a;color:#fff;padding:11px 18px;border-radius:24px;font-weight:700;font-size:15px;z-index:90;opacity:0;pointer-events:none;transition:.25s;max-width:90%;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.3)}.ts.on{opacity:1;transform:translateX(-50%) translateY(0)}
 .wxf{display:flex;gap:8px;text-align:center;margin-top:10px}.wxf>div{flex:1;background:var(--bg);border-radius:10px;padding:8px}
 .gs{font-size:12px;color:var(--mut);margin-top:3px;line-height:1.6;font-weight:400}.chip.on .gs{color:#d7ecec}
@@ -785,6 +787,33 @@ qs:{t:'🛡️ جودة وسلامة المرضى',e:'Quality & Safety',s:[{k:'a
 ['نظافة البيئة: نظّف الأسطح بين المرضى بالمطهر المعتمد حسب زمن التماس الموصى به 🧽','','','']]}]}
 };
 Object.assign(CT,{
+fun:{t:'😂 ضحك ومواقف',e:'Fun',c:1,s:[{k:'s',t:'مواقف الشيفت',i:[
+['الشيفت الهادي… ما بيكملش هادي 😅','','',''],
+['آخر حالة وخلاص… تطلع اللي بعدها 🤡','','',''],
+['أول ما تفتح سندوتشك… ييجي النداء 🥪','','',''],
+['الملف الناقص بيظهر بعد الشيفت 📁','','',''],
+['«دقيقة وأدخل»… وانت عارف إنها ساعة ⏳','','',''],
+['الجهاز تمام… لحد ما يقف قصاد المسؤول 🖥️','','',''],
+['٧:٥٩: «الزميلة في الطريق»… وانت مستلم 🕗','','',''],
+['ما تردش على «الشيفت هادي»… نحس 🤐','','','']]},
+{k:'m',t:'المرتبات',i:[
+['المرتب يوصل ٢٨… ويخلص ٢٩ 😂','','',''],
+['الفلوس زي الأكسجين… بتحس بيها لما تقل 🫁','','',''],
+['الخطة: أصرف بحساب. الواقع: ١٠٠ جنيه 🤡','','',''],
+['«بتقبض كام؟»… «الحمد لله» كفاية 😅','','',''],
+['البونص اللي في الكلام… في المستقبل 📅','','',''],
+['قبل المرتب: هشتري. بعده: هصرف ليه؟ 🛒','','',''],
+['كل حاجة بتغلى… إلا «شكرًا» 😂','','',''],
+['الميزانية زي شيفت الليل: بتخلص وانت مش حاسس 🌙','','','']]},
+{k:'c',t:'قهوة ولمة الفريق',i:[
+['القهوة مش شراب… دي زميل شغل ☕','','',''],
+['شيفت الليل: بتعد النجوم وأيام الإجازة ⭐','','',''],
+['«هنتكلم بسرعة»… وخلص بعد ساعة 😴','','',''],
+['بنتعلم حاجتين: الصبر… والصبر التاني 😂','','',''],
+['لو الشغل ما ضحّكش… الزملاء بيعملوا الواجب 😄','','',''],
+['أحلى حاجة: زميل يجيبلك قهوة من غير ما تقول ☕','','',''],
+['المواعيد في الورق… وبتتغير في الواقع 📝','','',''],
+['الضحكة في الشيفت بتعدّل المزاج 🌟','','','']]}]},
 team:{t:'🤝 Teamwork',e:'Teamwork',s:[{k:'a',t:'العمل الجماعي',i:[
 ['العمل الجماعي: كل واحد منا حلقة في سلسلة رعاية المريض، ولو حلقة ضعفت اتأثر الكل 🤝','','',''],
 ['ساعد زميلك قبل ما يطلب؛ اللي يساعد النهارده بيتساعد بكرة 🤲','','',''],
@@ -922,7 +951,7 @@ const TMC=[
 {k:'sm',g:'r',t:'🌅 صباح ومساء',h:'🌅 ذكر الصباح والمساء'},
 {k:'adk',g:'r',t:'📿 أذكار',h:'📿 ذكر اليوم'},
 {k:'eid',g:'r',t:'🎉 العيد',h:'🎉 العيد'},
-{k:'team',g:'w',t:'🤝 Teamwork',h:'🤝 العمل الجماعي (Teamwork)'},
+{k:'fun',g:'w',t:'😂 ضحك ومواقف',h:'😂 ضحك ومواقف الشغل'},{k:'team',g:'w',t:'🤝 Teamwork',h:'🤝 العمل الجماعي (Teamwork)'},
 {k:'time',g:'w',t:'⏱️ Time Management',h:'⏱️ إدارة الوقت (Time Management)'},
 {k:'lead',g:'w',t:'🧭 Leadership',h:'🧭 القيادة (Leadership)'},
 {k:'comm',g:'w',t:'🗣️ Communication Skills',h:'🗣️ مهارات التواصل (Communication)'},
@@ -948,14 +977,15 @@ function grpBoxes(cur,kind,cnt){
 function greetBox(){
  const m=TMC.find(z=>z.k==gcat)||TMC[0],c=CT[m.k],subs=c.s.length>1?`<div class="pl2"><button class="chip ${!gsub?'on':''}" onclick="gsub='';render()">الكل</button>${c.s.map(s=>`<button class="chip ${gsub==s.k?'on':''}" onclick="gsub='${s.k}';render()">${esc(s.t)}</button>`).join('')}</div>`:'';
  let it='';c.s.forEach(s=>{if(!gsub||gsub==s.k)s.i.forEach((x,n)=>{it+=itemBtn(m.k+'.'+s.k+'.'+n,x,false,'insC')})});
- return`<div class="gbox"><div class="bh" style="color:#6d5bd0">🎁 كارت المعايدة والأدعية والأذكار</div>${grpBoxes(gcat,'p')}<div class="pnl ${m.g}"><div class="bh">${esc(m.t)}</div>${subs}${it}</div></div>`}
+ const itBox=c.c?'<div class="g2c">'+it+'</div>':it;
+ return`<div class="gbox"><div class="bh" style="color:#6d5bd0">🎁 كارت المعايدة والرسائل الجاهزة</div>${grpBoxes(gcat,'p')}<div class="pnl ${m.g}"><div class="bh">${esc(m.t)}</div>${subs}${itBox}</div></div>`}
 function tmSuggest(){const d=tmD();d.seed=(d.seed||0)+1;const base=Math.floor(Date.now()/86400000)+d.seed*5;
- const keys=['mot','dua','cmt','tip','team','qs','sm','comm','adk','time','lead','prob','dev'];
+ const keys=['mot','dua','cmt','tip','team','qs','sm','comm','adk','time','lead','prob','dev','fun'];
  const k=keys[base%keys.length],all=[];CT[k].s.forEach(s=>s.i.forEach((x,n)=>all.push(k+'.'+s.k+'.'+n)));
  d.ids=[all[(base*7+d.seed)%all.length]];save();tmc=k;tmsub='';render();toast('✓ تم اقتراح رسالة واحدة')}
 function itemById(id){const p=id.split('.'),cat=CT[p[0]];if(!cat)return null;const s=cat.s.find(z=>z.k==p[1]);return s&&s.i[+p[2]]?{c:p[0],s,x:s.i[+p[2]]}:null}
 function itemText(x){return x[0]+(x[1]?'\n📚 '+x[1]+(x[2]?' ('+x[2]+')':''):'')}
-function itemBtn(id,x,on,fn){return`<button class="chip gch ${on?'on':''}" onclick="${fn}('${id}')"><div>${on?'✅ ':''}${esc(x[0])}</div>${x[1]?`<div class="gs">📚 ${esc(x[1])}${x[2]?' · '+esc(x[2]):''}</div>`:''}${x[3]?`<div class="gs">💡 ${esc(x[3])}</div>`:''}</button>`}
+function itemBtn(id,x,on,fn,cmp){const t=x[0]||'';const mm=cmp?t.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*([\s\S]*)$/u):null;const head=mm?`<span style="flex:none">${mm[1]}</span><span style="flex:1">${esc(mm[2])}</span>`:`<div>${on?'✅ ':''}${esc(t)}</div>`;return`<button class="chip gch ${on?'on':''}" ${mm?'style="display:flex;gap:6px;align-items:flex-start;text-align:right"':''} onclick="${fn}('${id}')">${head}${x[1]?`<div class="gs">📚 ${esc(x[1])}${x[2]?' · '+esc(x[2]):''}</div>`:''}${x[3]?`<div class="gs">💡 ${esc(x[3])}</div>`:''}</button>`}
 let gcat='eid',gsub='',tmc='dua',tmsub='';
 const GC=['eid','dua','sm','adk'];
 function insC(id){const o=itemById(id);if(!o)return;const v=mfree;const tt=itemText(o.x);mln(tt).forEach(l=>mskip.push(l));mfree=(v&&!v.endsWith('\n')?v+'\n':v)+tt+'\n';render();const a=$('mf');if(a){try{a.scrollIntoView({block:'center'})}catch(e){}}}
