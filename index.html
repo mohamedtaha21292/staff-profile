@@ -272,7 +272,7 @@ const AR=(d,o)=>new Date(d+'T12:00:00').toLocaleDateString('ar-EG',o);
 const nm=id=>(S.staff.find(s=>s.id==id)||{name:'—'}).name;
 const PAL=['#0f5a5f','#14707a','#2a7f62','#5b5bd6','#b45f06','#a1405f'];
 const ini=s=>s.em?esc(s.em):esc((s.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')||'؟'));
-const av=s=>`<span class="av" style="background:${PAL[s.id%6]}">${ini(s)}</span>`;
+const av=s=>`<span class="av" style="background:${PAL[(Number(s.id)||0)%6]}">${ini(s)}</span>`;
 const G=[
 ['الانضباط والمظهر',['الالتزام بالزي الرسمي والمظهر العام']],
 ['التعامل والعمل الجماعي',['حسن التعامل مع المرضى وذويهم','حسن التعامل مع الزملاء والعمل بروح الفريق','احترام التسلسل الإداري وتعليمات المسؤول المباشر','سرعة الاستجابة والتعاون عند ضغط العمل']],
@@ -1092,7 +1092,7 @@ async function staffCardImg(id){
  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.direction='rtl';x.textAlign='right';
  x.fillStyle='#e8f1f1';x.fillRect(0,0,W,H);drawHdr(x,W,P,FF);
  rr(x,P,210,W-2*P,270,22,'#fff');
- const cx=W-P-110,cy=345;x.beginPath();x.arc(cx,cy,76,0,Math.PI*2);x.fillStyle=PAL[s.id%6];x.fill();
+ const cx=W-P-110,cy=345;x.beginPath();x.arc(cx,cy,76,0,Math.PI*2);x.fillStyle=PAL[(Number(s.id)||0)%6];x.fill();
  x.textAlign='center';x.font='80px '+FF;x.fillStyle='#fff';x.fillText(s.em||(s.name||'؟')[0],cx,cy+28);x.textAlign='right';
  const tx=cx-110;x.fillStyle=TX;x.font='800 44px '+FF;x.fillText(s.name,tx,cy-22);
  x.fillStyle=MU;x.font='600 28px '+FF;x.fillText(s.role||'',tx,cy+24);
@@ -1106,7 +1106,7 @@ async function rosterImg(){
  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.direction='rtl';x.textAlign='right';
  x.fillStyle='#e8f1f1';x.fillRect(0,0,W,H);drawHdr(x,W,P,FF);
  let y=196;rr(x,P,y,W-2*P,86,18,'#fff');x.fillStyle=TEAL;x.font='800 34px '+FF;x.fillText('فريق قسم المناظير',W-P-22,y+40);x.fillStyle=MU;x.font='500 22px '+FF;x.fillText(n+' زميل · '+AR(D(),{day:'numeric',month:'long',year:'numeric'}),W-P-22,y+72);y+=86+22;
- S.staff.forEach(s=>{rr(x,P,y,W-2*P,rh,18,'#fff');const cx=W-P-56,cy=y+rh/2;x.beginPath();x.arc(cx,cy,34,0,Math.PI*2);x.fillStyle=PAL[s.id%6];x.fill();
+ S.staff.forEach(s=>{rr(x,P,y,W-2*P,rh,18,'#fff');const cx=W-P-56,cy=y+rh/2;x.beginPath();x.arc(cx,cy,34,0,Math.PI*2);x.fillStyle=PAL[(Number(s.id)||0)%6];x.fill();
   x.textAlign='center';x.font='38px '+FF;x.fillStyle='#fff';x.fillText(s.em||(s.name||'؟')[0],cx,cy+14);x.textAlign='right';
   x.fillStyle=TX;x.font='800 32px '+FF;x.fillText(s.name,W-P-110,y+44);x.fillStyle=MU;x.font='500 24px '+FF;x.fillText((s.role||'')+(s.sap?' · SAP '+s.sap:''),W-P-110,y+78);y+=rh+14});
  drawSign(x,W,y+40,FF);x.strokeStyle=TEAL;x.lineWidth=8;x.strokeRect(4,4,W-8,H-8);
@@ -1118,7 +1118,7 @@ function day(){
  const dc=`<div class="card" style="padding:10px 12px"><div style="display:flex;gap:8px;align-items:center"><span style="font-weight:700;white-space:nowrap">📅 التاريخ</span><input type="date" value="${cd}" onchange="selA=new Set();setDate(this.value)" style="flex:1;min-width:0;margin:0"></div><div class="chips" style="margin:8px 0 0"><button class="chip ${cd==D()?'on':''}" onclick="selA=new Set();setDate(D())">اليوم</button><button class="chip ${cd==ago(1)?'on':''}" onclick="selA=new Set();setDate(ago(1))">أمس</button>${cd!=D()?`<span class="sub" style="align-self:center">${AR(cd,{weekday:'long',day:'numeric',month:'long'})}</span>`:''}</div></div>`;
  if(!cur)return`${msg?`<div class="msg">${msg}</div>`:''}`+quranBanner()+tmBanner()+trainBanner()+hintD()+'<div class="tg">'+S.staff.map(s=>{
   const r=rec(s.id,cd),e=evr(s.id,cd);
-  return`<div class="tile${r?'':' off'}${selA.has(s.id)?' sel':''}" style="--c:${PAL[s.id%6]}" onclick="tapT(${s.id})"><button class="gear" onclick="event.stopPropagation();pick(${s.id})">⚙️</button>${r&&(r.a=='ok'||r.a=='late')?'<span class="ck">✓</span>':(selA.has(s.id)?'<span class="ck sk">☑</span>':'')}<span class="ti">${ini(s)}</span><b>${esc(s.name)}</b><div class="tr">${esc(s.role||'')}${s.sap?' · '+esc(s.sap):''}</div><div class="bd">${r?`<span class="b ${r.a}">${alab(r)}</span>${r.d?`<span class="b ${r.d=='ok'?'ok':'perm'}">${dlab(r)}</span>`:''}`:(selA.has(s.id)?'<span class="b ok">محدد ✓</span>':'')}${e?'<span class="b ok">تقييم ✓</span>':''}</div></div>`})
+  return`<div class="tile${r?'':' off'}${selA.has(s.id)?' sel':''}" style="--c:${PAL[(Number(s.id)||0)%6]}" onclick="tapT(${s.id})"><button class="gear" onclick="event.stopPropagation();pick(${s.id})">⚙️</button>${r&&(r.a=='ok'||r.a=='late')?'<span class="ck">✓</span>':(selA.has(s.id)?'<span class="ck sk">☑</span>':'')}<span class="ti">${ini(s)}</span><b>${esc(s.name)}</b><div class="tr">${esc(s.role||'')}${s.sap?' · '+esc(s.sap):''}</div><div class="bd">${r?`<span class="b ${r.a}">${alab(r)}</span>${r.d?`<span class="b ${r.d=='ok'?'ok':'perm'}">${dlab(r)}</span>`:''}`:(selA.has(s.id)?'<span class="b ok">محدد ✓</span>':'')}${e?'<span class="b ok">تقييم ✓</span>':''}</div></div>`})
 .join('')+'</div>'+okBar();
  const s=S.staff.find(x=>x.id==cur);if(!s){cur=null;return day()}
  const r=rec(cur,cd);
@@ -1279,7 +1279,7 @@ function staff(){
  return`<div class="card"><b style="color:var(--pri)">➕ إضافة زميل جديد</b><input id="sn" placeholder="اسم الزميل" style="margin:10px 0 8px"><input id="ssap" inputmode="numeric" placeholder="رقم الـ SAP" style="margin-bottom:8px"><select id="sr">${roleOpts('')}</select>
  <button class="btn" style="margin-top:10px" onclick="addS()">➕ إضافة زميل</button></div>`+(S.staff.length?'<div class="tg">'+S.staff.map(s=>{
   const ns=S.notes.filter(n=>n.sid==s.id&&n.ty!='msg'),un=ns.filter(n=>!n.sent).length;
-  return`<div class="tile" style="--c:${PAL[s.id%6]}" onclick="openP(${s.id})"><span class="ti">${ini(s)}</span><b>${esc(s.name)}</b><div class="tr">${esc(s.role||'')}${s.sap?' · '+esc(s.sap):''}</div><div class="bd">${ns.length?`<span class="b ${un?'late':'ok'}">${ns.length} ملاحظة${un?' · '+un+' غير مبلغة':''}</span>`:'<span class="b n">لا ملاحظات</span>'}</div></div>`}).join('')+'</div>':'<div class="card empty">لا يوجد زملاء</div>')+bkCard();
+  return`<div class="tile" style="--c:${PAL[(Number(s.id)||0)%6]}" onclick="openP(${s.id})"><span class="ti">${ini(s)}</span><b>${esc(s.name)}</b><div class="tr">${esc(s.role||'')}${s.sap?' · '+esc(s.sap):''}</div><div class="bd">${ns.length?`<span class="b ${un?'late':'ok'}">${ns.length} ملاحظة${un?' · '+un+' غير مبلغة':''}</span>`:'<span class="b n">لا ملاحظات</span>'}</div></div>`}).join('')+'</div>':'<div class="card empty">لا يوجد زملاء</div>')+bkCard();
 }
 function profile(){
  const s=S.staff.find(x=>x.id==pf);if(!s){pf=null;return staff()}
@@ -1346,7 +1346,7 @@ function delS(id){ask('حذف الزميل وكل بياناته (الحضور �
 })();
 render();
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})</script><script>
+<script>if('serviceWorker' in navigator&&location.protocol=='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){try{r.update()}catch(e){}}).catch(function(){})}</script><script>
 /* Quran section: audio files hosted in this repo under quran/ (same origin, works offline), ayah text from api.alquran.cloud */
 const QB='https://media.way2quran.com/muhammad-ahmed-hassan/hafs-an-asim/';
 const QS=[[1,'الفاتحة','001',7,'al-fatihah'],[9,'التوبة (ما تيسر)','009-001',129,'at-tawbah'],[17,'الإسراء (ما تيسر)','017-001',111,'al-isra'],[19,'مريم (ما تيسر)','019-001',98,'maryam'],[20,'طه (ما تيسر)','020-001',135,'taha'],[34,'سبأ (ما تيسر)','034-001',54,'saba'],[35,'فاطر (ما تيسر)','035-001',45,'fatir'],[36,'يس','036',83,'ya-sin'],[47,'محمد','047',38,'muhammad'],[48,'الفتح','048',29,'al-fath'],[55,'الرحمن','055',78,'ar-rahman'],[56,'الواقعة','056',96,'al-waqi\'ah'],[67,'الملك','067',30,'al-mulk'],[87,'الأعلى','087',19,'al-a\'la'],[89,'الفجر','089',30,'al-fajr'],[92,'الليل','092',21,'al-layl']];
@@ -1492,6 +1492,15 @@ function QBu(x){return 'quran/'+x[2]+'.mp3'}
 /* مزامنة بين الموبايل والكمبيوتر — بتشتغل بعد تسجيل الدخول بحسابك */
 window.APP_SYNC={"col":"qwwz3rm8vznncehsis","doc":"main","keys":["endo_sys_v4"],"admin":"mohamedtaha21292@gmail.com","fb":{"apiKey":"AIzaSyAb68KhHL0AaAPY4fGfoqEsBQtH8gg9lHI","authDomain":"endoscopy-booking-b0297.firebaseapp.com","projectId":"endoscopy-booking-b0297","appId":"1:996959193080:web:c274a25f1599c63db8f80d"}};
 </script>
-<script src="sync-auth.js?v=20261212g"></script>
-</body>
+<script src="sync-auth.js?v=20261212h"></script>
+<script>/* build 20261212h: after an update, reload once on a cache-busted URL so no old file sticks */
+(function(){try{
+  if(location.search.indexOf('v=20261212h')>-1)return;
+  if(localStorage.getItem('app.ver')==='20261212h')return;
+  localStorage.setItem('app.ver','20261212h');
+  var u=location.href.split('#')[0].replace(/[?&]v=[^&]*/g,'').replace(/[?&]$/,'');
+  u+=(u.indexOf('?')<0?'?':'&')+'v=20261212h'+(location.hash||'');
+  location.replace(u);
+}catch(e){}})();
+</script></body>
 </html>
