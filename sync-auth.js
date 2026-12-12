@@ -34,6 +34,49 @@
     return { data: out, size: n };
   }
 
+  function staffCount(json) {
+    try {
+      var o = typeof json === 'string' ? JSON.parse(json) : json;
+      if (!o || !o.staff || !o.staff.length) return 0;
+      return o.staff.length;
+    } catch (e) { return 0; }
+  }
+  function localRaw() { try { return localStorage.getItem(PREFIX + KEYS[0]) || ''; } catch (e) { return ''; } }
+  function stamp() {
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+  }
+  function backupLocal() {
+    try {
+      var raw = localRaw();
+      if (!raw) return;
+      localStorage.setItem('appsync.' + COL + '.backup.' + stamp(), raw);
+      localStorage.setItem('appsync.' + COL + '.backup', raw);
+    } catch (e) {}
+  }
+  function backupCloud() {
+    if (!db) return;
+    var raw = localRaw();
+    if (!raw) return;
+    try { db.collection(COL).doc('bak-' + dev() + '-' + stamp()).set({ at: Date.now(), dev: 'bak-' + dev(), data: JSON.stringify(collect().data) }); } catch (e) {}
+  }
+  function restoreFromSnaps() {
+    try {
+      if (staffCount(localRaw()) > 0) return false;
+      var a = JSON.parse(localStorage.getItem('endo_snaps') || '[]');
+      var best = null, n = 0;
+      for (var i = 0; i < a.length; i++) {
+        var c = staffCount(a[i] && a[i].j);
+        if (c > n) { n = c; best = a[i].j; }
+      }
+      if (!best || n === 0) return false;
+      backupLocal();
+      localStorage.setItem(PREFIX + KEYS[0], best);
+      try { localStorage.removeItem(LS_AT); localStorage.removeItem(LS_SENT); } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+
   function ui(msg, onClick) {
     if (!document.body) return;
     if (!chip) {
@@ -65,8 +108,8 @@
     b1.textContent = 'استخدم نسخة السحابة';
     b1.style.cssText = 'flex:1;padding:9px 10px;border:0;border-radius:9px;background:#0c7a6b;color:#fff;font:13px inherit;cursor:pointer';
     b1.onclick = function () {
-      try { setS('appsync.' + COL + '.backup', JSON.stringify(collect().data)); } catch (e) {}
-      try { db.collection(COL).doc('bak-' + dev()).set({ at: Date.now(), dev: 'bak-' + dev(), data: JSON.stringify(collect().data) }); } catch (e) {}
+      backupLocal();
+      backupCloud();
       panel.remove(); panel = null;
       apply(remote); setN(LS_AT, rat); setS(LS_SENT, raw);
       location.reload();
@@ -123,6 +166,12 @@
       if (String(d.dev || '') === dev()) { setN(LS_AT, rat); setS(LS_SENT, raw); return; }
       var remote = {};
       try { remote = JSON.parse(raw) || {}; } catch (e) { return; }
+      /* never let the cloud wipe this device: an empty cloud copy loses to local data */
+      var remoteN = staffCount(remote[KEYS[0]]);
+      var localN = staffCount(localRaw());
+      if (remoteN === 0 && localN > 0) { push(); return; }
+      /* fewer records in the cloud copy than here: ask before dropping any */
+      if (localN > 0 && remoteN < localN) { ask(remote, rat, raw); return; }
       var boot = '';
       try { boot = sessionStorage.getItem(LS_BOOT) || ''; } catch (e) {}
       if (!boot) { try { sessionStorage.setItem(LS_BOOT, '1'); } catch (e) {} }
@@ -150,6 +199,12 @@
 
   function boot() {
     try {
+      var booted = '';
+      try { booted = sessionStorage.getItem(LS_BOOT) || ''; } catch (e) {}
+      if (!booted) {
+        try { sessionStorage.setItem(LS_BOOT, '1'); } catch (e) {}
+        if (restoreFromSnaps()) { location.reload(); return; }
+      }
       firebase.initializeApp(CFG.fb);
       db = firebase.firestore();
       auth = firebase.auth();
