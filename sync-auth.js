@@ -197,8 +197,36 @@
     });
   }
 
+  var refreshBtn = null;
+  function addRefreshButton() {
+    if (refreshBtn || !document.body) return;
+    refreshBtn = document.createElement('button');
+    refreshBtn.type = 'button';
+    refreshBtn.setAttribute('dir', 'rtl');
+    refreshBtn.textContent = '🔄 تحديث';
+    refreshBtn.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:2147483000;font:12px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#fff;color:#1f262a;border:1px solid rgba(0,0,0,.15);padding:6px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer';
+    refreshBtn.onclick = function () {
+      if (!navigator.onLine) { ui('مفيش إنترنت دلوقتي'); return; }
+      try { sessionStorage.setItem('appsync.refreshed', '1'); } catch (e) {}
+      try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }); } catch (e) {}
+      ui('بيحدّث…');
+      setTimeout(function () { location.reload(); }, 350);
+    };
+    document.body.appendChild(refreshBtn);
+  }
+  function refreshNotice() {
+    var f = '';
+    try { f = sessionStorage.getItem('appsync.refreshed') || ''; } catch (e) {}
+    if (!f) return;
+    try { sessionStorage.removeItem('appsync.refreshed'); } catch (e) {}
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    setTimeout(function () { ui('تم التحديث ' + p(d.getHours()) + ':' + p(d.getMinutes())); }, 600);
+  }
+
   function boot() {
     try {
+      addRefreshButton();
+      refreshNotice();
       var booted = '';
       try { booted = sessionStorage.getItem(LS_BOOT) || ''; } catch (e) {}
       if (!booted) {
