@@ -120,6 +120,7 @@
       var d = snap.data() || {};
       var rat = Number(d.at || 0), raw = String(d.data || '');
       if (!raw || rat <= getN(LS_AT)) return;
+      if (String(d.dev || '') === dev()) { setN(LS_AT, rat); setS(LS_SENT, raw); return; }
       var remote = {};
       try { remote = JSON.parse(raw) || {}; } catch (e) { return; }
       var boot = '';
