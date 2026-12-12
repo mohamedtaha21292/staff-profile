@@ -1463,7 +1463,7 @@ function qPlay(x,i){i=i||0;qTok++;const my=qTok;const a=document.getElementById(
  a.onplaying=()=>{if(my!==qTok)return;if(qTm){clearTimeout(qTm);qTm=null}if(i===1){qMsg('الصوت شغال من مصدر بديل (الشيخ مشاري العفاسي)','#8a6d00')}else{qMsg('')}};
  qTm=setTimeout(()=>{if(my!==qTok)return;if(a.readyState>=3||a.currentTime>0)return;if(i===0){qPlay(x,1)}else{qMsg('الصوت مش بيتحمّل، جرّب تاني أو افتح من نت تاني')}},9000);
  a.src=i?QFu(x):QBu(x);
- const pr=a.play&&a.play();if(pr&&pr.catch)pr.catch(()=>{});
+ const pr=a.play&&a.play();if(pr&&pr.catch)pr.catch(err=>{if(my!==qTok)return;if(err&&err.name==='NotAllowedError'){if(qTm){clearTimeout(qTm);qTm=null}qMsg('')}});
 }
 function openQuran(){
  if(document.getElementById('qov'))return;
