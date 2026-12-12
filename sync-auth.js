@@ -219,24 +219,18 @@
     refreshBtn.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:2147483000;font:12px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#fff;color:#1f262a;border:1px solid rgba(0,0,0,.15);padding:6px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer';
     refreshBtn.onclick = function () {
       if (!navigator.onLine) { ui('مفيش إنترنت دلوقتي'); return; }
-      /* always hard-reload the app itself: drop the service worker + its caches, then open a cache-busted URL.
-         Signing in is a separate step and must never block the refresh. */
+      /* hard refresh: drop the service worker and its caches, then reload the SAME url.
+         The address bar must never keep a ?v= cache-buster. */
       ui('بيحدّث…');
       try { sessionStorage.setItem('appsync.refreshed', '1'); } catch (e) {}
       var done = false;
-      var go = function () {
-        if (done) return; done = true;
-        var u = location.href.split('#')[0].replace(/[?&]v=[^&]*/g, '').replace(/[?&]$/, '');
-        u += (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + Date.now();
-        if (location.hash) u += location.hash;
-        try { location.replace(u); } catch (e) { location.reload(); }
-      };
-      setTimeout(go, 1500);
+      var go = function () { if (done) return; done = true; try { location.reload(); } catch (e) { location.href = location.pathname; } };
+      setTimeout(go, 1600);
       var steps = [];
       try { if (window.caches && caches.keys) steps.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })); } catch (e) {}
       try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) steps.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })); } catch (e) {}
-      if (steps.length) { Promise.all(steps).then(go, go); } else { setTimeout(go, 50); }
-      if (auth && !auth.currentUser) { setTimeout(function () { try { ui('لو عايز المزامنة سجّل دخول بجوجل من الكارت تحت'); } catch (e) {} }, 1600); }
+      if (steps.length) { Promise.all(steps).then(go, go); } else { setTimeout(go, 60); }
+      if (auth && !auth.currentUser) { setTimeout(function () { try { ui('لو عايز المزامنة سجّل دخول بجوجل من الكارت تحت'); } catch (e) {} }, 1700); }
     };
     document.body.appendChild(refreshBtn);
   }

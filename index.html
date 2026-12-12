@@ -324,13 +324,13 @@ function allBtn(){const miss=S.staff.filter(s=>!rec(s.id,cd)).length;
 function allOk(){let n=0;S.staff.forEach(s=>{if(!rec(s.id,cd)){S.att.push({sid:s.id,date:cd,a:'ok',d:'ok'});n++}});save();msg='تم تسجيل '+n+' زميل في الموعد ✓';render();setTimeout(()=>{msg='';render()},2000)}
 function hintD(){const c=S.att.filter(r=>r.date==cd&&(r.a=='ok'||r.a=='late')).length;return`<div class="sub" style="margin:2px 4px 10px;line-height:1.9">👆 اختار <b>الموجودين في الشيفت</b> (ضغطة على الاسم) وبعدها اضغط <b>أوك</b> فيتسجلوا في موعدهم ✓<br>اللي مش محدد = مش في الشيفت · ⚙️ لو متأخر أو انصراف ع إذن أو إجازة أو للتقييم<br><b style="color:var(--pri)">${c} موجود اليوم من ${S.staff.length}</b> <button class="mini" style="margin-right:8px;padding:4px 12px" onclick="selAll()">تحديد الكل</button></div>`}
 function tapT(id){const r=rec(id,cd);
- if(!r){selA.has(id)?selA.delete(id):selA.add(id);render();return}
+ if(!r){const k=String(id);if(selA.has(k))selA.delete(k);else selA.add(k);render();return}
  if(r.a=='ok'&&r.d!='early'){S.att=S.att.filter(x=>x!==r);save();render();ack('تم إلغاء تسجيل الحضور');return}
  pick(id)}
-function selAll(){S.staff.forEach(s=>{if(!rec(s.id,cd))selA.add(s.id)});render()}
+function selAll(){S.staff.forEach(s=>{if(!rec(s.id,cd))selA.add(String(s.id))});render()}
 function okBar(){const n=selA.size;return n?`<div style="height:90px"></div><div class="ob"><button class="btn" onclick="okSel()">✅ أوك — في موعدهم (${n})</button><button class="btn" style="flex:none;width:auto;padding:14px;background:var(--warn)" onclick="lateSel()">⏰ متأخر</button><button class="mini" onclick="selA=new Set();render()">مسح</button></div>`:''}
-function lateSel(){let n=0;selA.forEach(id=>{if(!rec(id,cd)){S.att.push({sid:id,date:cd,a:'late',d:'',lm:0});n++}});selA=new Set();save();msg='تم تسجيل '+n+' متأخر ✓ — الدقايق من ⚙️ على اسمه';render();setTimeout(()=>{msg='';render()},2400)}
-function okSel(){let n=0;selA.forEach(id=>{if(!rec(id,cd)){S.att.push({sid:id,date:cd,a:'ok',d:'ok'});n++}});selA=new Set();save();msg='تم تسجيل '+n+' في موعدهم ✓';render();setTimeout(()=>{msg='';render()},1800)}
+function lateSel(){let n=0;selA.forEach(k=>{const st=S.staff.find(x=>String(x.id)===String(k));if(!st)return;if(!rec(st.id,cd)){S.att.push({sid:st.id,date:cd,a:'late',d:'',lm:0});n++}});selA=new Set();save();msg='تم تسجيل '+n+' متأخر ✓ — الدقايق من ⚙️ على اسمه';render();setTimeout(()=>{msg='';render()},2400)}
+function okSel(){let n=0;selA.forEach(k=>{const st=S.staff.find(x=>String(x.id)===String(k));if(!st)return;if(!rec(st.id,cd)){S.att.push({sid:st.id,date:cd,a:'ok',d:'ok'});n++}});selA=new Set();save();msg='تم تسجيل '+n+' في موعدهم ✓';render();setTimeout(()=>{msg='';render()},1800)}
 let txtCache='',msgT='',nty='neg',selA=new Set(),msgD='',lmon='',rx=[],selP=new Set(),mfree='',mrec=[],mskip=[],mtype={},incN=false,ptEd=false,imgUrl='',imgMark=[],imgSid=null;
 function addX(){const v=($('xn').value||'').trim();if(!v)return;const s=S.staff.find(x=>x.id==pf);if(!s)return;(s.x=s.x||[]).push(v);save();if(cur==pf)loadRx(cur);render()}
 function delX(i){const s=S.staff.find(x=>x.id==pf);if(!s||!s.x)return;ask('مسح هذا البند؟',()=>{s.x.splice(i,1);save();if(cur==pf)loadRx(cur);render()})}
@@ -1123,7 +1123,7 @@ function day(){
  const dc=`<div class="card" style="padding:10px 12px"><div style="display:flex;gap:8px;align-items:center"><span style="font-weight:700;white-space:nowrap">📅 التاريخ</span><input type="date" value="${cd}" onchange="selA=new Set();setDate(this.value)" style="flex:1;min-width:0;margin:0"></div><div class="chips" style="margin:8px 0 0"><button class="chip ${cd==D()?'on':''}" onclick="selA=new Set();setDate(D())">اليوم</button><button class="chip ${cd==ago(1)?'on':''}" onclick="selA=new Set();setDate(ago(1))">أمس</button>${cd!=D()?`<span class="sub" style="align-self:center">${AR(cd,{weekday:'long',day:'numeric',month:'long'})}</span>`:''}</div></div>`;
  if(!cur)return`${msg?`<div class="msg">${msg}</div>`:''}`+quranBanner()+tmBanner()+trainBanner()+hintD()+'<div class="tg">'+S.staff.map(s=>{
   const r=rec(s.id,cd),e=evr(s.id,cd);
-  return`<div class="tile${r?'':' off'}${selA.has(s.id)?' sel':''}" style="--c:${PAL[(Number(s.id)||0)%6]}" onclick="tapT(${qid(s.id)})"><button class="gear" onclick="event.stopPropagation();pick(${qid(s.id)})">⚙️</button>${r&&(r.a=='ok'||r.a=='late')?'<span class="ck">✓</span>':(selA.has(s.id)?'<span class="ck sk">☑</span>':'')}<span class="ti">${ini(s)}</span><b>${esc(s.name)}</b><div class="tr">${esc(s.role||'')}${s.sap?' · '+esc(s.sap):''}</div><div class="bd">${r?`<span class="b ${r.a}">${alab(r)}</span>${r.d?`<span class="b ${r.d=='ok'?'ok':'perm'}">${dlab(r)}</span>`:''}`:(selA.has(s.id)?'<span class="b ok">محدد ✓</span>':'')}${e?'<span class="b ok">تقييم ✓</span>':''}</div></div>`})
+  return`<div class="tile${r?'':' off'}${selA.has(String(s.id))?' sel':''}" style="--c:${PAL[(Number(s.id)||0)%6]}" onclick="tapT(${qid(s.id)})"><button class="gear" onclick="event.stopPropagation();pick(${qid(s.id)})">⚙️</button>${r&&(r.a=='ok'||r.a=='late')?'<span class="ck">✓</span>':(selA.has(String(s.id))?'<span class="ck sk">☑</span>':'')}<span class="ti">${ini(s)}</span><b>${esc(s.name)}</b><div class="tr">${esc(s.role||'')}${s.sap?' · '+esc(s.sap):''}</div><div class="bd">${r?`<span class="b ${r.a}">${alab(r)}</span>${r.d?`<span class="b ${r.d=='ok'?'ok':'perm'}">${dlab(r)}</span>`:''}`:(selA.has(String(s.id))?'<span class="b ok">محدد ✓</span>':'')}${e?'<span class="b ok">تقييم ✓</span>':''}</div></div>`})
 .join('')+'</div>'+okBar();
  const s=S.staff.find(x=>x.id==cur);if(!s){cur=null;return day()}
  const r=rec(cur,cd);
@@ -1498,14 +1498,15 @@ function QBu(x){return 'quran/'+x[2]+'.mp3'}
 window.APP_SYNC={"col":"qwwz3rm8vznncehsis","doc":"main","keys":["endo_sys_v4"],"admin":"mohamedtaha21292@gmail.com","fb":{"apiKey":"AIzaSyAb68KhHL0AaAPY4fGfoqEsBQtH8gg9lHI","authDomain":"endoscopy-booking-b0297.firebaseapp.com","projectId":"endoscopy-booking-b0297","appId":"1:996959193080:web:c274a25f1599c63db8f80d"}};
 </script>
 <script src="sync-auth.js?v=20261212h"></script>
-<script>/* build 20261212h: after an update, reload once on a cache-busted URL so no old file sticks */
+<script>/* build 20261213a: never leave ?v= in the address bar. A cache-busted load is used once to fetch a new build, then the clean URL is restored immediately. */
 (function(){try{
-  if(location.search.indexOf('v=20261212h')>-1)return;
-  if(localStorage.getItem('app.ver')==='20261212h')return;
-  localStorage.setItem('app.ver','20261212h');
-  var u=location.href.split('#')[0].replace(/[?&]v=[^&]*/g,'').replace(/[?&]$/,'');
-  u+=(u.indexOf('?')<0?'?':'&')+'v=20261212h'+(location.hash||'');
-  location.replace(u);
+  var VER='20261213a';
+  var busted=/[?&]v=/.test(location.search);
+  if(busted){try{history.replaceState(null,'',location.pathname+(location.hash||''))}catch(e){}}
+  if(localStorage.getItem('app.ver')===VER)return;
+  localStorage.setItem('app.ver',VER);
+  if(busted)return;
+  location.replace(location.pathname+'?v='+Date.now()+(location.hash||''));
 }catch(e){}})();
 </script></body>
 </html>
