@@ -60,15 +60,26 @@
     if (!raw) return;
     try { db.collection(COL).doc('bak-' + dev() + '-' + stamp()).set({ at: Date.now(), dev: 'bak-' + dev(), data: JSON.stringify(collect().data) }); } catch (e) {}
   }
+  function bestCopy() {
+    var best = null, n = 0, from = '';
+    try {
+      var a = JSON.parse(localStorage.getItem('endo_snaps') || '[]');
+      for (var i = 0; i < a.length; i++) {
+        var c = staffCount(a[i] && a[i].j);
+        if (c > n) { n = c; best = a[i].j; from = 'snap'; }
+      }
+    } catch (e) {}
+    try {
+      var bk = localStorage.getItem('appsync.' + COL + '.backup') || '';
+      var cb = staffCount(bk);
+      if (cb > n) { n = cb; best = bk; from = 'backup'; }
+    } catch (e) {}
+    return { json: best, n: n, from: from };
+  }
   function restoreFromSnaps() {
     try {
       if (staffCount(localRaw()) > 0) return false;
-      var a = JSON.parse(localStorage.getItem('endo_snaps') || '[]');
-      var best = null, n = 0;
-      for (var i = 0; i < a.length; i++) {
-        var c = staffCount(a[i] && a[i].j);
-        if (c > n) { n = c; best = a[i].j; }
-      }
+      var b = bestCopy(), best = b.json, n = b.n;
       if (!best || n === 0) return false;
       if (n <= staffCount(localRaw())) { return false; }
       backupLocal();
@@ -208,6 +219,11 @@
     refreshBtn.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:2147483000;font:12px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#fff;color:#1f262a;border:1px solid rgba(0,0,0,.15);padding:6px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer';
     refreshBtn.onclick = function () {
       if (!navigator.onLine) { ui('مفيش إنترنت دلوقتي'); return; }
+      if (!auth || !auth.currentUser) {
+        ui('مش مسجل دخول — بيفتح تسجيل الدخول…');
+        signIn();
+        return;
+      }
       try { sessionStorage.setItem('appsync.refreshed', '1'); } catch (e) {}
       try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update(); }); } catch (e) {}
       ui('بيحدّث…');
@@ -227,9 +243,7 @@
   function offerSnap() {
     try {
       var localN = staffCount(localRaw());
-      var a = JSON.parse(localStorage.getItem('endo_snaps') || '[]');
-      var best = 0;
-      for (var i = 0; i < a.length; i++) { var c = staffCount(a[i] && a[i].j); if (c > best) best = c; }
+      var best = bestCopy().n;
       if (best > localN && localN >= 0 && best > 0) {
         setTimeout(function () {
           ui('فيه نسخة محفوظة فيها ' + best + ' زميل — اضغط للاسترجاع', function () {
