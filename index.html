@@ -1546,6 +1546,7 @@ async function vFetchPart(url,id,i,total,onProg){
 async function vDownload(){
  const btn=document.getElementById('vdl'), st=document.getElementById('vst');
  if(!btn||btn.dataset.busy==='1')return;
+ if(!confirm('هتنزّل الفيديوهات مرة واحدة على الجهاز ده (حوالي '+vMB(vTotal())+')، وبعدها بتشتغل بدون نت. نكمّل؟'))return;
  btn.dataset.busy='1'; const old=btn.textContent; btn.textContent='⏳ بنزّل…';
  try{ if(navigator.storage&&navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
  const TOTAL=vTotal();
