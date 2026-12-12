@@ -250,6 +250,34 @@
     });
   }
 
+  function cardAuth() {
+    if (!document.body) return;
+    var all = document.querySelectorAll('button, a'), anchor = null;
+    for (var i = 0; i < all.length; i++) {
+      var t = String(all[i].textContent || '').replace(/\s+/g, ' ').trim();
+      if (t.indexOf('دخول') === 0 && t.length < 12 && all[i].id !== 'syncCardBtn') { anchor = all[i]; break; }
+    }
+    var btn = document.getElementById('syncCardBtn');
+    if (!anchor) { if (btn) btn.remove(); return; }
+    var u = auth && auth.currentUser ? String(auth.currentUser.email || '') : '';
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'syncCardBtn';
+      btn.type = 'button';
+      btn.setAttribute('dir', 'rtl');
+      btn.style.cssText = 'display:block;width:100%;margin-top:10px;padding:8px 12px;border:1px solid rgba(0,0,0,.12);background:#f1f5f5;color:#33484c;border-radius:10px;font:13px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;cursor:pointer';
+    }
+    btn.textContent = u ? ('خروج (' + u + ')') : 'سجّل دخول بجوجل';
+    btn.onclick = function () { if (!auth) return; if (auth.currentUser) auth.signOut(); else signIn(); };
+    if (anchor.parentNode && btn.previousElementSibling !== anchor) anchor.parentNode.insertBefore(btn, anchor.nextSibling);
+  }
+  function watchCard() {
+    try {
+      var mo = new MutationObserver(function () { clearTimeout(watchCard.t); watchCard.t = setTimeout(cardAuth, 150); });
+      mo.observe(document.body, { childList: true, subtree: true });
+    } catch (e) {}
+  }
+
   var refreshBtn = null;
   function addRefreshButton() {
     if (refreshBtn || !document.body) return;
@@ -306,6 +334,8 @@
   function boot() {
     try {
       addRefreshButton();
+      cardAuth(); watchCard();
+      setTimeout(cardAuth, 800); setTimeout(cardAuth, 2500);
       purgeSnaps();
       offerSnap();
       refreshNotice();
@@ -322,7 +352,8 @@
       auth.onAuthStateChanged(function (u) {
         var em = u ? String(u.email || '').toLowerCase() : '';
         if (u && em === ADMIN) { start(); ui('المزامنة شغالة ✓'); }
-        else { stop(); ui('مزامنة الأجهزة — سجّل دخول بجوجل', signIn); }
+        else { stop(); if (u) ui('الحساب ده مش صاحب البرنامج'); }
+        cardAuth();
       });
     } catch (e) {}
   }
