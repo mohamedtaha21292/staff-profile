@@ -1475,6 +1475,106 @@ function qPlay(x,i){i=i||0;qTok++;const my=qTok;const a=document.getElementById(
  a.src=i?QFu(x):QBu(x);
  const pr=a.play&&a.play();if(pr&&pr.catch)pr.catch(err=>{if(my!==qTok)return;if(err&&err.name==='NotAllowedError'){if(qTm){clearTimeout(qTm);qTm=null}qMsg('')}});
 }
+/* ===== offline videos (sheikh) ===== */
+const VBASE='https://raw.githubusercontent.com/mohamedtaha21292/sheikh-videos/main/v/';
+const VIDS=[
+ ['hk9UmXOCB1g','سورة النجم · برواية خلف عن حمزة',[21902453]],
+ ['LPi1kiadcco','تلاوة خاشعة',[40000000,40000000,7455758]],
+ ['EkQ1ZTcCdt4','تراويح الجامع الأزهر · رواية خلف العاشر',[2297517]],
+ ['cFOxcYXvJ-E','تراويح الأزهر · رويس عن يعقوب',[2744401]],
+ ['MIrhMvmSveY','سورة يس · ابن وردان عن أبي جعفر',[3516093]],
+ ['KeGVJ2G4Coo','سورة البلد · الدوري عن الكسائي',[7874144]],
+ ['5V_aPLti1uE','جزء عم كامل (فيه الشمس والبلد والفيل وعبس)',[40000000,40000000,40000000,7037440]],
+ ['HVqLV6YtSpA','ما تيسر من سورة عبس',[5757803]],
+ ['10O6R6NyaJ0','الكهف والرحمن ويس والواقعة والملك',[40000000,40000000,40000000,40000000,33778592]],
+ ['Mr_wIaLmJOo','سورة الواقعة',[40000000,40000000,4885748]],
+ ['H9Qa3w7iaMU','سورة الكهف كاملة · السوسي عن أبي عمرو',[40000000,40000000,40000000,11063808]],
+ ['S2T447dbENE','سورة يس',[40000000,7968487]]
+];
+const VCK='sheikh-videos-v1';
+const vKey=id=>'https://sheikh-videos.local/'+id;
+const vTotal=()=>VIDS.reduce((a,v)=>a+v[2].reduce((x,y)=>x+y,0),0);
+function vMB(n){return (n/1048576).toFixed(n>10485760?0:1)+' ميجا'}
+function vIdb(){return new Promise((res,rej)=>{const r=indexedDB.open('sheikhVid',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function vIdbGet(k){return vIdb().then(db=>new Promise((res,rej)=>{const t=db.transaction('kv','readonly').objectStore('kv').get(k);t.onsuccess=()=>res(t.result||null);t.onerror=()=>rej(t.error)}))}
+function vIdbPut(k,v){return vIdb().then(db=>new Promise((res,rej)=>{const t=db.transaction('kv','readwrite').objectStore('kv').put(v,k);t.onsuccess=()=>res(1);t.onerror=()=>rej(t.error)}))}
+const VCACHED=new Set();
+async function vCached(id){try{const c=await caches.open(VCK);const h=!!(await c.match(vKey(id)));if(h)VCACHED.add(id);return h}catch(e){return false}}
+async function vStatus(){
+ const el=document.getElementById('vst'); if(!el)return;
+ let n=0,b=0;
+ for(const v of VIDS){ if(await vCached(v[0])){n++;b+=v[2].reduce((x,y)=>x+y,0);} }
+ el.innerHTML = n ? ('✅ متخزن على الجهاز: '+n+' من '+VIDS.length+' · '+vMB(b)) : 'مش متخزن حاجة — اضغط الزرار مرة واحدة والنت شغال';
+}
+function vPlay(ev,id){
+ if(!VIDS.some(v=>v[0]===id)) return true;
+ if(!VCACHED.has(id)){
+  if(!navigator.onLine){ ev.preventDefault(); alert('الفيديو ده مش متخزن على الجهاز.\nوصّل النت مرة واحدة واضغط «نزّل الفيديوهات» وبعدها هيشتغل بدون نت.'); return false; }
+  return true;
+ }
+ ev.preventDefault();
+ (async()=>{ try{ const c=await caches.open(VCK); const hit=await c.match(vKey(id)); if(!hit){VCACHED.delete(id);location.href='https://www.youtube.com/watch?v='+id;return;} const b=await hit.blob(); vShow(URL.createObjectURL(b)); }catch(e){ location.href='https://www.youtube.com/watch?v='+id; } })();
+ return false;
+}
+function vShow(src){
+ let o=document.getElementById('vov');
+ if(!o){
+  o=document.createElement('div'); o.id='vov';
+  o.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:10px';
+  o.innerHTML='<div style="width:100%;max-width:860px"><video id="vv" controls autoplay playsinline style="width:100%;max-height:80vh;background:#000;border-radius:14px;display:block"></video><div style="display:flex;justify-content:center;margin-top:10px"><button onclick="vClose()" style="border:0;background:#fff;color:#0a434a;font:inherit;font-weight:700;padding:9px 18px;border-radius:12px;cursor:pointer">✕ إغلاق</button></div></div>';
+  o.addEventListener('click',e=>{if(e.target===o)vClose()});
+  document.body.appendChild(o);
+ }
+ o.style.display='flex';
+ const v=document.getElementById('vv'); v.src=src; v.play().catch(()=>{});
+}
+function vClose(){const o=document.getElementById('vov');if(o){o.style.display='none';const v=document.getElementById('vv');if(v){v.pause();v.removeAttribute('src');v.load();}}}
+async function vFetchPart(url,id,i,total,onProg){
+ let buf=await vIdbGet('part:'+id+':'+i).catch(()=>null);
+ let have=buf?buf.byteLength:0;
+ if(have>=total) return buf;
+ const r=await fetch(url, have?{headers:{Range:'bytes='+have+'-'}}:{});
+ if(r.status===200 && have>0){ have=0; buf=null; }
+ if(!r.ok && r.status!==206) throw new Error('HTTP '+r.status);
+ const chunks=[]; if(buf&&have) chunks.push(new Uint8Array(buf));
+ const join=()=>{const out=new Uint8Array(have);let o=0;for(const ch of chunks){out.set(ch,o);o+=ch.length;}return out.buffer;};
+ const reader=r.body.getReader(); let last=have;
+ while(true){ const {done,value}=await reader.read(); if(done)break; chunks.push(value); have+=value.length; onProg(have);
+  if(have-last>8000000){ last=have; try{await vIdbPut('part:'+id+':'+i,join())}catch(e){} } }
+ const ab=join(); await vIdbPut('part:'+id+':'+i,ab); return ab;
+}
+async function vDownload(){
+ const btn=document.getElementById('vdl'), st=document.getElementById('vst');
+ if(!btn||btn.dataset.busy==='1')return;
+ btn.dataset.busy='1'; const old=btn.textContent; btn.textContent='⏳ بنزّل…';
+ try{ if(navigator.storage&&navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
+ const TOTAL=vTotal();
+ const doneBefore=(()=>{let s=0;return Promise.all(VIDS.map(v=>vCached(v[0]))).then(flags=>{flags.forEach((f,k)=>{if(f)s+=VIDS[k][2].reduce((x,y)=>x+y,0)});return s})})();
+ let base=0; try{base=await doneBefore}catch(e){}
+ const upd=(cur,name)=> { if(!st)return; const pct=Math.min(100,Math.round(((base+cur)/TOTAL)*100)); st.innerHTML='⏳ '+pct+'% · '+vMB(base+cur)+' من '+vMB(TOTAL)+(name?' · '+name:''); };
+ let failed=null;
+ for(const v of VIDS){
+  const id=v[0], sizes=v[2];
+  if(await vCached(id)){ base+=sizes.reduce((x,y)=>x+y,0); upd(0,''); continue; }
+  try{
+   const parts=[]; let cur=0;
+   for(let i=0;i<sizes.length;i++){
+    const name=sizes.length===1? id+'.mp4' : id+'.p'+(i+1);
+    const b=await vFetchPart(VBASE+name,id,i,sizes[i],(have)=>{upd(cur+have,v[1])});
+    parts.push(b); cur+=sizes[i]; upd(cur,v[1]);
+   }
+   const blob=new Blob(parts,{type:'video/mp4'});
+   const c=await caches.open(VCK); await c.put(vKey(id), new Response(blob,{headers:{'Content-Type':'video/mp4'}})); VCACHED.add(id);
+   for(let i=0;i<sizes.length;i++){ try{await vIdbPut('part:'+id+':'+i,new ArrayBuffer(0))}catch(e){} }
+   base+=sizes.reduce((x,y)=>x+y,0); upd(0,'');
+  }catch(e){ failed=v[1]+' ('+(e&&e.message||e)+')'; break; }
+ }
+ if(failed){ if(st) st.innerHTML='⚠️ وقف عند '+failed+' — دوس الزرار تاني وهيكمّل من نفس المكان'; }
+ else { const n=await (async()=>{let k=0;for(const v of VIDS){if(await vCached(v[0]))k++}return k})();
+   if(st) st.innerHTML='✅ خلص — '+n+' فيديو متخزن على الجهاز ('+vMB(TOTAL)+'). بيشتغلوا بدون نت من غير ما تفتح يوتيوب.'; }
+ btn.dataset.busy='0'; btn.textContent=old;
+}
+
 function openQuran(){
  if(document.getElementById('qov'))return;
  const d=document.createElement('div');d.id='qov';
@@ -1486,8 +1586,8 @@ function openQuran(){
  <audio id="qa" controls preload="none" style="width:100%;margin-top:10px"></audio>
  <div id="qm" style="display:none;margin-top:6px;font-size:12.5px;line-height:1.55;font-weight:700"></div>
  <div class="sub" style="margin-top:6px">«مقتطفات» = جزء من السورة مش كلها. والمنقط (▶ يوتيوب) = مفيش ملف صوت للسورة دي بصوته، بيفتح فيديو ليه على يوتيوب.</div></div>
- <div class="card"><b>🎬 فيديوهات للشيخ</b><div class="sub" style="margin:4px 0 6px">من قناته وقناة الأزهر الشريف وغيرها على يوتيوب (بتفتح في يوتيوب).</div><a href="https://www.youtube.com/watch?v=hk9UmXOCB1g" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">سورة النجم · برواية خلف عن حمزة</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=LPi1kiadcco" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">تلاوة خاشعة</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=EkQ1ZTcCdt4" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">تراويح الجامع الأزهر · رواية خلف العاشر</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=cFOxcYXvJ-E" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">تراويح الأزهر · رويس عن يعقوب</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=MIrhMvmSveY" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">سورة يس · ابن وردان عن أبي جعفر</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=KeGVJ2G4Coo" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">سورة البلد · الدوري عن الكسائي</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=5V_aPLti1uE" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">جزء عم كامل (فيه الشمس والبلد والفيل وعبس)</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=HVqLV6YtSpA" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">ما تيسر من سورة عبس</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=10O6R6NyaJ0" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">الكهف والرحمن ويس والواقعة والملك</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=Jw_CjLUWXgs" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">سورة الرحمن</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=Mr_wIaLmJOo" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">سورة الواقعة</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=H9Qa3w7iaMU" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">سورة الكهف كاملة · السوسي عن أبي عمرو</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=S2T447dbENE" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">سورة يس</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/@Mohamed_ahmed_hassan" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px;color:var(--pri);font-weight:700;text-decoration:none">قناته على يوتيوب ‹</a></div></div>`;
- d.firstElementChild.insertAdjacentHTML('beforeend',tkCard());document.body.appendChild(d);qPick(0);tkPick(0);
+ <div class="card"><b>🎬 فيديوهات للشيخ</b><div class="sub" style="margin:4px 0 6px">من قناته وقناة الأزهر الشريف وغيرها. نزّلهم مرة واحدة وهيفضلوا شغالين بدون نت.</div><div style="display:flex;gap:8px;align-items:center;margin:0 0 8px"><button id="vdl" onclick="vDownload()" style="flex:none;border:0;background:var(--pri);color:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:9px 12px;border-radius:10px;cursor:pointer">⬇️ نزّل الفيديوهات</button><div id="vst" class="sub" style="flex:1;font-size:11.5px;line-height:1.4">…</div></div><a href="https://www.youtube.com/watch?v=hk9UmXOCB1g" target="_blank" rel="noopener" onclick="return vPlay(event,'hk9UmXOCB1g')" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">سورة النجم · برواية خلف عن حمزة</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=LPi1kiadcco" target="_blank" rel="noopener" onclick="return vPlay(event,'LPi1kiadcco')" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">تلاوة خاشعة</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=EkQ1ZTcCdt4" target="_blank" rel="noopener" onclick="return vPlay(event,'EkQ1ZTcCdt4')" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">تراويح الجامع الأزهر · رواية خلف العاشر</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=cFOxcYXvJ-E" target="_blank" rel="noopener" onclick="return vPlay(event,'cFOxcYXvJ-E')" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">تراويح الأزهر · رويس عن يعقوب</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=MIrhMvmSveY" target="_blank" rel="noopener" onclick="return vPlay(event,'MIrhMvmSveY')" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">سورة يس · ابن وردان عن أبي جعفر</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=KeGVJ2G4Coo" target="_blank" rel="noopener" onclick="return vPlay(event,'KeGVJ2G4Coo')" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">سورة البلد · الدوري عن الكسائي</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=5V_aPLti1uE" target="_blank" rel="noopener" onclick="return vPlay(event,'5V_aPLti1uE')" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">جزء عم كامل (فيه الشمس والبلد والفيل وعبس)</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=HVqLV6YtSpA" target="_blank" rel="noopener" onclick="return vPlay(event,'HVqLV6YtSpA')" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">ما تيسر من سورة عبس</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=10O6R6NyaJ0" target="_blank" rel="noopener" onclick="return vPlay(event,'10O6R6NyaJ0')" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">الكهف والرحمن ويس والواقعة والملك</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=Jw_CjLUWXgs" target="_blank" rel="noopener" onclick="return vPlay(event,'Jw_CjLUWXgs')" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">سورة الرحمن</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=Mr_wIaLmJOo" target="_blank" rel="noopener" onclick="return vPlay(event,'Mr_wIaLmJOo')" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">سورة الواقعة</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=H9Qa3w7iaMU" target="_blank" rel="noopener" onclick="return vPlay(event,'H9Qa3w7iaMU')" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">سورة الكهف كاملة · السوسي عن أبي عمرو</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/watch?v=S2T447dbENE" target="_blank" rel="noopener" onclick="return vPlay(event,'S2T447dbENE')" style="display:flex;gap:8px;align-items:center;padding:9px 4px;border-top:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px"><span style="font-size:18px">▶️</span><span style="flex:1">سورة يس</span><span style="opacity:.5">‹</span></a><a href="https://www.youtube.com/@Mohamed_ahmed_hassan" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px;color:var(--pri);font-weight:700;text-decoration:none">قناته على يوتيوب ‹</a></div></div>`;
+ d.firstElementChild.insertAdjacentHTML('beforeend',tkCard());document.body.appendChild(d);qPick(0);tkPick(0);setTimeout(vStatus,60);
 }
 function qHome(){closeQuran();tab='day';cur=null;pf=null;rp=null;render();window.scrollTo(0,0)}
 function closeQuran(){qTok++;if(qTm){clearTimeout(qTm);qTm=null}const a=document.getElementById('qa');if(a){a.onerror=null;a.onplaying=null;a.pause()}const d=document.getElementById('qov');if(d)d.remove()}
