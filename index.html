@@ -406,8 +406,10 @@ function bkCard(){return`<div class="card" style="margin-top:14px"><div class="q
 <button class="btn gh sm" style="margin:8px 0 0" onclick="bkRestore()">⬆️ دمج النسخة (بيضيف الناقص بس)</button>
 <div class="sub" style="margin-top:12px;line-height:1.8">📱 الموجود على الموبايل دلوقتي: ${S.staff.length} زميل · ${S.notes.length} ملاحظة · ${S.att.length} يوم حضور · ${S.ev.length} تقييم</div>
 ${snapList()}</div>`}
-function snapGet(){try{return JSON.parse(localStorage.getItem('endo_snaps')||'[]')}catch(e){return[]}}
-function snapT(){try{const j=JSON.stringify(S);let a=snapGet();if(!a.length||a[0].j!==j){a.unshift({t:Date.now(),j});a=a.slice(0,8);localStorage.setItem('endo_snaps',JSON.stringify(a))}}catch(e){}}
+function junkS(s){try{if(!s)return true;if(String(s.name||'').trim()==='تجربة')return true;return !/^\d+$/.test(String(s.id))&&!String(s.sap||'').trim()}catch(e){return false}}
+function cleanS(o){try{if(!o||!o.staff)return null;o.staff=o.staff.filter(x=>!junkS(x));if(!o.staff.length)return null;return o}catch(e){return null}}
+function snapGet(){try{const a=JSON.parse(localStorage.getItem('endo_snaps')||'[]'),out=[];for(const x of a){let o=null;try{o=JSON.parse(x.j)}catch(e){}o=cleanS(o);if(o){x.j=JSON.stringify(o);out.push(x)}}return out}catch(e){return[]}}
+function snapT(){try{const o=cleanS(JSON.parse(JSON.stringify(S)));if(!o)return;const j=JSON.stringify(o);let a=snapGet();if(!a.length||a[0].j!==j){a.unshift({t:Date.now(),j});a=a.slice(0,8);localStorage.setItem('endo_snaps',JSON.stringify(a))}}catch(e){}}
 function snapList(){const a=snapGet();if(!a.length)return'';return`<div class="sub" style="margin-top:8px">🕘 نسخ تلقائية محفوظة على الموبايل (اضغط للاسترجاع):</div>`+a.map((x,i)=>{let o={};try{o=JSON.parse(x.j)}catch(e){}return`<button class="btn gh sm" style="margin:6px 0 0;font-size:13px" onclick="snapRestore(${i})">↩️ ${new Date(x.t).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} · ${(o.notes||[]).length} ملاحظة · ${(o.att||[]).length} يوم</button>`}).join('')}
 function snapRestore(i){const x=snapGet()[i];if(!x)return;let o;try{o=JSON.parse(x.j)}catch(e){return tell('النسخة دي تالفة')}
  ask('استرجاع النسخة دي؟ بياناتك الحالية هتتحفظ كنسخة تلقائية قبل ما تتبدل.',()=>{snapT();S=o;save();cur=null;pf=null;render();tell('تم الاسترجاع ✓')},'نعم، استرجع')}
@@ -1497,10 +1499,10 @@ function QBu(x){return 'quran/'+x[2]+'.mp3'}
 /* مزامنة بين الموبايل والكمبيوتر — بتشتغل بعد تسجيل الدخول بحسابك */
 window.APP_SYNC={"col":"qwwz3rm8vznncehsis","doc":"main","keys":["endo_sys_v4"],"admin":"mohamedtaha21292@gmail.com","fb":{"apiKey":"AIzaSyAb68KhHL0AaAPY4fGfoqEsBQtH8gg9lHI","authDomain":"endoscopy-booking-b0297.firebaseapp.com","projectId":"endoscopy-booking-b0297","appId":"1:996959193080:web:c274a25f1599c63db8f80d"}};
 </script>
-<script src="sync-auth.js?v=20261212h"></script>
-<script>/* build 20261213c: never leave ?v= in the address bar. A cache-busted load is used once to fetch a new build, then the clean URL is restored immediately. */
+<script src="sync-auth.js?v=20261214a"></script>
+<script>/* build 20261214a: never leave ?v= in the address bar. A cache-busted load is used once to fetch a new build, then the clean URL is restored immediately. */
 (function(){try{
-  var VER='20261213c';
+  var VER='20261214a';
   var busted=/[?&]v=/.test(location.search);
   if(busted){try{history.replaceState(null,'',location.pathname+(location.hash||''))}catch(e){}}
   if(localStorage.getItem('app.ver')===VER)return;
