@@ -169,9 +169,9 @@
       /* never let the cloud wipe this device: an empty cloud copy loses to local data */
       var remoteN = staffCount(remote[KEYS[0]]);
       var localN = staffCount(localRaw());
-      if (remoteN === 0 && localN > 0) { push(); return; }
+      if (remoteN === 0 && localN > 0) { setS(LS_SENT, ''); push(); return; }
       /* fewer records in the cloud copy than here: ask before dropping any */
-      if (localN > 0 && remoteN < localN) { ask(remote, rat, raw); return; }
+      if (localN > 0 && remoteN < localN) { setS(LS_SENT, ''); push(); ui('النسخة السحابية أقل من بياناتك — بياناتك اترفعت'); return; }
       var boot = '';
       try { boot = sessionStorage.getItem(LS_BOOT) || ''; } catch (e) {}
       if (!boot) { try { sessionStorage.setItem(LS_BOOT, '1'); } catch (e) {} }
