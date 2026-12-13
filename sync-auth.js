@@ -376,3 +376,13 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+
+/* ---- فيديوهات الشيخ: تحميل إصلاح التشغيل بضغطة واحدة (vfix.js) ---- */
+try{
+  if(!document.querySelector('script[data-vfix]')){
+    var _vf=document.createElement('script');
+    _vf.src='vfix.js?v=1';
+    _vf.setAttribute('data-vfix','1');
+    (document.head||document.documentElement).appendChild(_vf);
+  }
+}catch(e){}
