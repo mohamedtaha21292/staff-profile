@@ -101,7 +101,7 @@
   for(var k=0;k<VIDS.length;k++){
    var v=VIDS[k], id=v[0];
    if(await vCached(id)){ base+=v[2].reduce(function(a,b){return a+b},0); upd(0,''); continue; }
-   try{ await cacheOne(id,function(cur,name){ upd(cur,name); }); base+=v[2].reduce(function(a,b){return a+b},0); upd(0,''); }
+   try{ await cacheOne(id,function(cur,tot,nm){ upd(cur,nm); }); base+=v[2].reduce(function(a,b){return a+b},0); upd(0,''); }
    catch(e){ failed=v[1]+' ('+(e&&e.message||e)+')'; break; }
   }
   if(failed){ if(st) st.innerHTML='⚠️ وقف عند '+failed+' — دوس الزرار تاني وهيكمّل من نفس المكان'; }
