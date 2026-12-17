@@ -76,6 +76,32 @@
     var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
     return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
   }
+  function stashLocal() {
+    var raw = localRaw();
+    if (!raw) return;
+    var key = 'appsync.' + COL + '.replaced.' + new Date().toISOString() + '.' + Math.random().toString(36).slice(2, 8);
+    localStorage.setItem(key, raw); // If this fails, leave the current copy alone.
+    var mine = [];
+    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('appsync.' + COL + '.replaced.') === 0) mine.push(k); }
+    mine.sort();
+    while (mine.length > 8) localStorage.removeItem(mine.shift());
+  }
+  var failN = 0, bar = null;
+  function syncFail(showNow) {
+    failN++;
+    ui('\u0645\u0634 \u0642\u0627\u062f\u0631 \u064a\u062d\u0641\u0638 \u062f\u0644\u0648\u0642\u062a\u064a \u2014 \u0647\u064a\u062d\u0627\u0648\u0644 \u062a\u0627\u0646\u064a');
+    if (!showNow && failN < 2) return;
+    try {
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.setAttribute('dir', 'rtl');
+        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147482999;background:#b91c1c;color:#fff;padding:9px 12px;font:13px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;text-align:center';
+        document.body.appendChild(bar);
+      }
+      bar.textContent = '\u26a0\ufe0f \u0627\u0644\u062d\u0641\u0638 \u0639\u0644\u0649 \u0627\u0644\u0633\u062d\u0627\u0628\u0629 \u0648\u0627\u0642\u0641 \u2014 \u0627\u0644\u0644\u064a \u0628\u062a\u0633\u062c\u0644\u0647 \u0645\u062d\u0641\u0648\u0638 \u0639\u0644\u0649 \u0627\u0644\u062c\u0647\u0627\u0632 \u0628\u0633. \u0627\u062a\u0623\u0643\u062f \u0625\u0646\u0643 \u062f\u0627\u062e\u0644 \u0628\u062d\u0633\u0627\u0628\u0643 \u0648\u0641\u064a\u0647 \u0646\u062a.';
+    } catch (e) {}
+  }
+  function syncOk() { failN = 0; if (bar) { try { bar.remove(); } catch (e) {} bar = null; } }
   function backupLocal() {
     try {
       var raw = localRaw();
@@ -164,8 +190,7 @@
       backupLocal();
       backupCloud();
       panel.remove(); panel = null;
-      apply(remote); setN(LS_AT, rat); setS(LS_SENT, raw);
-      location.reload();
+      acceptRemote(remote, rat, raw);
     };
     var b2 = document.createElement('button');
     b2.textContent = 'ارفع بيانات الجهاز';
@@ -176,46 +201,92 @@
     document.body.appendChild(panel);
   }
 
+  function ownerSignedIn() { return auth && auth.currentUser && String(auth.currentUser.email || '').toLowerCase() === ADMIN; }
   function push() {
-    if (!db || !auth || !auth.currentUser) return;
+    if (!db || !ownerSignedIn()) return;
     if (pushing) { pending = true; return; }
     var c = collect();
-    if (c.size === 0) return;
+    if (!c.size) { if (localRaw()) syncFail(true); return; }
     var raw = JSON.stringify(c.data);
     if (raw === getS(LS_SENT)) return;
+    var ref = db.collection(COL).doc(DOC);
+    var readSucceeded = false;
     pushing = true;
-    var at = Date.now();
-    db.collection(COL).doc(DOC).set({ at: at, dev: dev(), data: raw })
-      .then(function () {
-        setN(LS_AT, at); setS(LS_SENT, raw); pushing = false;
-        if (pending) { pending = false; push(); }
-      })
-      .catch(function (e) {
-        pushing = false;
-        ui('مش قادر يحفظ دلوقتي — هيحاول تاني');
-        setTimeout(push, 20000);
+    db.runTransaction(function (tx) {
+      readSucceeded = false;
+      return tx.get(ref).then(function (snap) {
+        var d = snap.exists ? snap.data() : null;
+        var cur = d ? JSON.parse(d.data) : {};
+        if (!cur || Array.isArray(cur) || typeof cur !== 'object' || (d && typeof cur[KEYS[0]] !== 'string')) throw Error('Invalid cloud copy');
+        if (!ownerSignedIn()) throw Error('Signed out');
+        var out = {}, k;
+        for (k in c.data) if (Object.prototype.hasOwnProperty.call(c.data, k)) {
+          out[k] = c.data[k];
+          if (typeof cur[k] === 'string' && cur[k] !== out[k] && typeof window.__spMergeJson === 'function') out[k] = window.__spMergeJson(cur[k], out[k]);
+        }
+        var payload = JSON.stringify(out), at = Math.max(Date.now(), getN(LS_AT) + 1, Number(d && d.at || 0) + 1);
+        readSucceeded = true;
+        if (d && payload === d.data) return { at: Number(d.at || 0), raw: payload, data: out };
+        tx.set(ref, { at: at, dev: dev(), data: payload });
+        return { at: at, raw: payload, data: out };
       });
+    }).then(function (written) {
+      var current = JSON.stringify(collect().data);
+      if (current === raw && raw !== written.raw) {
+        apply(written.data);
+        refreshApp();
+      }
+      if (written.at >= getN(LS_AT)) { setN(LS_AT, written.at); setS(LS_SENT, written.raw); }
+      pushing = false; syncOk();
+      if (pending || (current !== raw && current !== written.raw)) { pending = false; push(); }
+    }).catch(function () {
+      pushing = false; pending = false;
+      syncFail(!readSucceeded);
+      setTimeout(push, 20000);
+    });
   }
-
   function apply(remote) {
-    applying = true;
+    var updates = [];
     for (var k in remote) {
-      if (!Object.prototype.hasOwnProperty.call(remote, k)) continue;
-      if (KEYS.indexOf(k) < 0) continue;
-      var v = remote[k];
-      if (typeof v !== 'string') continue;
-      try { if (localStorage.getItem(PREFIX + k) !== v) localStorage.setItem(PREFIX + k, v); } catch (e) {}
+      if (!Object.prototype.hasOwnProperty.call(remote, k) || KEYS.indexOf(k) < 0 || typeof remote[k] !== 'string') continue;
+      if (localStorage.getItem(PREFIX + k) !== remote[k]) updates.push([PREFIX + k, remote[k]]);
     }
-    applying = false;
+    if (!updates.length) return false;
+    stashLocal();
+    applying = true;
+    try { updates.forEach(function (pair) { localStorage.setItem(pair[0], pair[1]); }); }
+    finally { applying = false; }
+    return true;
   }
-
+  function refreshApp() {
+    var active = document.activeElement;
+    if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) {
+      ui('فيه تحديث من جهاز تاني، اضغط هنا بعد الحفظ', function () { if (window.__spRefreshFromStorage) window.__spRefreshFromStorage(); });
+    } else if (window.__spRefreshFromStorage) { window.__spRefreshFromStorage(); }
+  }
+  function acceptRemote(remote, rat, raw) {
+    if (rat <= getN(LS_AT)) return;
+    try {
+      var next = {}, k;
+      for (k in remote) if (Object.prototype.hasOwnProperty.call(remote, k)) {
+        var cur = localStorage.getItem(PREFIX + k), v = remote[k];
+        next[k] = cur && typeof v === 'string' && cur !== v && typeof window.__spMergeJson === 'function' ? window.__spMergeJson(cur, v) : v;
+      }
+      var touched = apply(next);
+      setN(LS_AT, rat); setS(LS_SENT, raw); syncOk();
+      if (JSON.stringify(next) !== raw) push();
+      if (touched) refreshApp();
+    } catch (e) { syncFail(true); }
+  }
   function start() {
     if (unsub) return;
-    unsub = db.collection(COL).doc(DOC).onSnapshot(function (snap) {
+    unsub = db.collection(COL).doc(DOC).onSnapshot({ includeMetadataChanges: true }, function (snap) {
+      if (snap.metadata && (snap.metadata.hasPendingWrites || snap.metadata.fromCache)) return;
       if (!snap.exists) { if (collect().size > 0) push(); return; }
       var d = snap.data() || {};
       var rat = Number(d.at || 0), raw = String(d.data || '');
-      if (!raw || rat <= getN(LS_AT)) return;
+      if (!raw) return;
+      if (rat <= getN(LS_AT)) { if (rat === getN(LS_AT) && raw !== JSON.stringify(collect().data)) push(); return; }
       if (String(d.dev || '') === dev()) { setN(LS_AT, rat); setS(LS_SENT, raw); return; }
       var remote = {};
       try { remote = JSON.parse(raw) || {}; } catch (e) { return; }
@@ -229,14 +300,8 @@
       try { boot = sessionStorage.getItem(LS_BOOT) || ''; } catch (e) {}
       if (!boot) { try { sessionStorage.setItem(LS_BOOT, '1'); } catch (e) {} }
       if (!boot && getN(LS_AT) === 0 && collect().size > 0) { ask(remote, rat, raw); return; }
-      apply(remote); setN(LS_AT, rat); setS(LS_SENT, raw);
-      if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
-        ui('فيه تحديث من جهاز تاني — اضغط هنا', function () { location.reload(); });
-      } else {
-        ui('جاري تحديث البيانات…');
-        setTimeout(function () { location.reload(); }, 500);
-      }
-    }, function () {});
+      acceptRemote(remote, rat, raw);
+    }, function () { syncFail(true); });
   }
 
   function stop() { if (unsub) { unsub(); unsub = null; } }

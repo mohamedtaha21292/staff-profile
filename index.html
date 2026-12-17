@@ -229,13 +229,59 @@ const save=()=>{try{
  try{saveWarn()}catch(e){}};
 /* when the app comes back to the screen, pick up anything another copy saved meanwhile */
 function syncIn(){try{const c=localStorage.getItem(K);if(c&&lastJ!==null&&c!==lastJ){const o=JSON.parse(c);if(o&&Array.isArray(o.staff)){S=mergeS(S,o);if(!S.notes)S.notes=[];lastJ=c;if(typeof entered!=='undefined'&&entered)render()}}}catch(e){}}
+window.__spRefreshFromStorage=function(){
+ const raw=localStorage.getItem(K);if(!raw||raw===lastJ)return;
+ const next=JSON.parse(raw);if(!next||!Array.isArray(next.staff))return;
+ S=next;S.notes=S.notes||[];lastJ=raw;
+ if(typeof entered!=='undefined'&&entered)render();
+ if(document.getElementById('tbd'))trRender();
+};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncIn()});window.addEventListener('pageshow',syncIn);
 function toast(m){const e=$('ts');if(!e||!e.classList)return;e.textContent=m;e.classList.add('on');clearTimeout(window._tt);window._tt=setTimeout(()=>e.classList.remove('on'),2200)}
 function ack(m){if(saveOK)toast('✓ '+m);else tell('⚠️ مش قادر أحفظ على الصفحة دي (المتصفح مانع التخزين). افتح التطبيق من الرابط أو من ملف في التنزيلات مش من واتساب.')}
+/* Training merge tracks edits and deletions independently of whole-app sync. */
+const trKey=c=>JSON.stringify([String(c.n||''),String(c.d||'')]);
+function trClock(s){const n=Math.max(Date.now(),(+s.blsAt||0)+1,(+s.blsClr||0)+1,(+s.blsnAt||0)+1,(+s.crsAt||0)+1);s.crsAt=n;return n}
+function trDates(s){s.blsAt=trClock(s);if(!s.bls&&!s.blx)s.blsClr=s.blsAt;else delete s.blsClr}
+function trCourse(s,c,del){const k=trKey(c),m=s.crsOps||(s.crsOps={});m[k]={at:trClock(s),del:!!del}}
+function mergeTrain(t,r){
+ if(!t||!r)return t;
+ const ta=Math.max(+t.blsAt||0,+t.blsClr||0),ra=Math.max(+r.blsAt||0,+r.blsClr||0);
+ if(ra>ta||(!ra&&!ta&&!t.bls&&!t.blx&&(r.bls||r.blx))){
+  for(const k of ['bls','blx','blsAt','blsClr']){if(Object.prototype.hasOwnProperty.call(r,k))t[k]=r[k];else delete t[k]}
+ }
+ if((+r.blsnAt||0)>(+t.blsnAt||0)||(!t.blsnAt&&!r.blsnAt&&!t.blsn&&r.blsn)){t.blsn=r.blsn||'';if(r.blsnAt)t.blsnAt=r.blsnAt}
+ const ops={...(t.crsOps||{})};
+ for(const [k,v] of Object.entries(r.crsOps||{})){const u=ops[k];if(!u||v.at>u.at||(v.at===u.at&&v.del&&!u.del))ops[k]=v}
+ const cur=Array.isArray(t.crs)?t.crs:[], known=new Set(cur.map(trKey));
+ const add=(k,c)=>{if(!known.has(k)&&!(ops[k]&&ops[k].del)){cur.push({n:c.n,d:c.d||''});known.add(k)}};
+ for(const c of r.crs||[])if(c&&c.n)add(trKey(c),c);
+ for(const [k,v] of Object.entries(ops))if(!v.del&&!known.has(k)){const [n,d]=JSON.parse(k);add(k,{n,d})}
+ if(Object.keys(ops).length)t.crsOps=ops;
+ if(t.crs||cur.length)t.crs=cur.filter(c=>!(ops[trKey(c)]&&ops[trKey(c)].del));
+ if(r.crsAt)t.crsAt=Math.max(+t.crsAt||0,+r.crsAt||0);
+ return t;
+}
+window.__spMergeJson=function(a,b){
+ const A=JSON.parse(a),B=JSON.parse(b);
+ if(!A||!B||!Array.isArray(A.staff)||!Array.isArray(B.staff))throw Error('Invalid staff data');
+ for(const k of ['staff','trStaff'])for(const r of A[k]||[]){const t=(B[k]||[]).find(x=>String(x.id)===String(r.id));if(t)mergeTrain(t,r)}
+ return JSON.stringify(B);
+};
+/* A manual restore only adds missing information, never applies deletions from a backup. */
+function restoreTrain(t,r){
+ let changed=false;
+ if(!t.bls&&!t.blx&&!t.blsClr&&(r.bls||r.blx)){if(r.bls)t.bls=r.bls;if(r.blx)t.blx=r.blx;trDates(t);changed=true}
+ if(!t.blsn&&!t.blsnAt&&r.blsn){t.blsn=r.blsn;t.blsnAt=trClock(t);changed=true}
+ const known=new Set((t.crs||[]).map(trKey));
+ for(const c of r.crs||[])if(c&&c.n){const k=trKey(c);if(!known.has(k)&&!(t.crsOps&&t.crsOps[k]&&t.crsOps[k].del)){(t.crs||(t.crs=[])).push({n:c.n,d:c.d||''});trCourse(t,c,false);known.add(k);changed=true}}
+ return changed;
+}
 function mergeS(L,o){/* restore never overwrites what is already on this device: local wins, only missing records are added from the snapshot */
  if(!L||!Array.isArray(L.staff)||!L.staff.length)return o;
  const add=(k,f)=>{L[k]=L[k]||[];(o[k]||[]).forEach(r=>{if(!L[k].some(x=>f(x)==f(r)))L[k].push(r)})};
  add('staff',r=>r.id);add('trStaff',r=>r.id);add('notes',r=>r.id);add('att',r=>r.sid+'|'+r.date);add('ev',r=>r.sid+'|'+r.date);
+ try{(o.staff||[]).forEach(r=>{const t=L.staff.find(x=>String(x.id)==String(r.id));if(t)mergeTrain(t,r)})}catch(e){}
  L.notes=L.notes||[];return L}
 try{if(location.hash.indexOf('#d=')==0){const o=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3).replace(/-/g,'+').replace(/_/g,'/')))));if(o&&Array.isArray(o.staff)){S=mergeS(S,o);save();}history.replaceState(null,'',location.pathname+location.search)}else if(location.hash.indexOf('#z=')==0){const h=location.hash.slice(3).replace(/-/g,'+').replace(/_/g,'/'),u=Uint8Array.from(atob(h),c=>c.charCodeAt(0));history.replaceState(null,'',location.pathname+location.search);new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text().then(t=>{const o=JSON.parse(t);if(o&&Array.isArray(o.staff)){let L=null;try{L=JSON.parse(localStorage.getItem(K))}catch(e){}localStorage.setItem(K,JSON.stringify(mergeS(L,o)));location.reload()}}).catch(()=>{})}}catch(x){}
 /* #del=<id or exact name>: remove matching colleagues once, then strip the hash (harmless when nothing matches) */
@@ -401,6 +447,76 @@ async function shareImg(){
 function years(){return [...new Set(months().map(m=>m.slice(0,4)))]}
 const pl=m=>!m?'كل الفترات':m.length==4?'سنة '+m:AR(m+'-01',{month:'long',year:'numeric'});
 function logSel(){return`<div class="card"><div class="sub" style="margin-bottom:6px">عرض السجل</div><select onchange="lmon=this.value;render()"><option value="">آخر 31 يوم</option>${months().map(m=>`<option value="${m}" ${m==lmon?'selected':''}>${AR(m+'-01',{month:'long',year:'numeric'})}</option>`).join('')}</select></div>`}
+
+/* ================= استرجاع بيانات التدريب (BLS والكورسات) ================= */
+function spScore(o){let b=0,c=0;try{((o&&o.staff)||[]).concat((o&&o.trStaff)||[]).forEach(x=>{if(x&&(x.blx||x.bls))b++;c+=((x&&x.crs)||[]).length})}catch(e){}return{b:b,c:c}}
+function spAll(o){try{return ((o&&o.staff)||[]).concat((o&&o.trStaff)||[])}catch(e){return[]}}
+function spLocalSrc(){
+ const out=[];
+ const add=(label,json)=>{try{const o=typeof json==='string'?JSON.parse(json):json;if(o&&Array.isArray(o.staff)&&o.staff.length)out.push({label:label,o:o,where:'device'})}catch(e){}};
+ add('النسخة الحالية على الجهاز',JSON.stringify(S));
+ try{add('نسخة قديمة محفوظة (v3)',localStorage.getItem('endo_sys_v3'))}catch(e){}
+ try{JSON.parse(localStorage.getItem('endo_snaps')||'[]').forEach((x,i)=>{let t='';try{t=new Date(x.t).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){}add('نسخة تلقائية '+t,x.j)})}catch(e){}
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^appsync\..*\.(backup|replaced)/.test(k)){let t=k.replace(/^appsync\.[^.]+\./,'');add('نسخة الجهاز '+t,localStorage.getItem(k))}}}catch(e){}
+ return out;
+}
+async function spCloudSrc(){
+ const out=[];
+ try{
+  if(!window.firebase||!firebase.apps||!firebase.apps.length)return out;
+  const u=firebase.auth().currentUser;if(!u||String(u.email||'').toLowerCase()!==String((window.APP_SYNC||{}).admin||'').toLowerCase())return out;
+  const col=(window.APP_SYNC||{}).col;if(!col)return out;
+  const db=firebase.firestore();
+  const take=(id,d)=>{let o=null;try{const j=JSON.parse((d&&d.data)||'{}');o=JSON.parse(j['endo_sys_v4']||'null')}catch(e){}
+   if(o&&Array.isArray(o.staff)&&o.staff.length){let t='';try{t=new Date((d&&d.at)||0).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){}
+    out.push({label:(id==='main'?'السحابة الحالية':'نسخة سحابية '+id)+' · '+t,o:o,where:'cloud'})}};
+  try{const q=await db.collection(col).orderBy('at','desc').limit(60).get({source:'server'});q.forEach(d=>take(d.id,d.data()||{}))}
+  catch(e){try{const d=await db.collection(col).doc('main').get();if(d.exists)take('main',d.data()||{})}catch(x){}}
+ }catch(e){}
+ return out;
+}
+function spMergeAll(target,srcs){
+ let n=0;const all=spAll(target);
+ srcs.forEach(src=>{spAll(src.o).forEach(r=>{const t=all.find(x=>String(x.id)==String(r.id));if(!t)return;
+  if(restoreTrain(t,r))n++})});
+ return n;
+}
+function trRecoverClose(){const d=document.getElementById('trr');if(d)d.remove()}
+async function trRecoverOpen(){
+ if(document.getElementById('trr'))return;
+ const d=document.createElement('div');d.id='trr';
+ d.style.cssText='position:fixed;inset:0;z-index:72;background:var(--bg);color:var(--tx);overflow:auto;padding:calc(22px + env(safe-area-inset-top,0px)) 14px 40px;direction:rtl';
+ d.innerHTML='<div style="max-width:520px;margin:0 auto"><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><b style="flex:1;font-size:16px;white-space:nowrap">🩺 استرجاع بيانات التدريب</b><button class="mini" style="flex:none;padding:8px 9px" onclick="trRecoverClose()">✕ إغلاق</button></div><div id="trrb" class="card"><div class="sub">بندور على النسخ اللي فيها BLS أو كورسات…</div></div></div>';
+ document.body.appendChild(d);
+ let srcs=spLocalSrc();
+ let cloudNote='';
+ try{const c=await spCloudSrc();if(c.length)srcs=srcs.concat(c);else cloudNote='<div class="sub" style="margin-top:6px">السحابة: مفيش نسخة متاحة دلوقتي (لازم تكون داخل بحسابك وفيه نت).</div>'}catch(e){}
+ const rows=srcs.map(s=>{const k=spScore(s.o);return '<div class="list"><div><span>'+esc(s.label)+'</span><span class="sub" style="flex:none">BLS: '+k.b+' · كورسات: '+k.c+'</span></div></div>'}).join('');
+ const tmp=JSON.parse(JSON.stringify(S));
+ const b0=spScore(tmp);const changed=spMergeAll(tmp,srcs);const b1=spScore(tmp);
+ const gain=b1.b-b0.b, gainC=b1.c-b0.c;
+ const b=document.getElementById('trrb');
+ if(!b)return;
+ b.innerHTML='<div class="sub" style="line-height:1.8;margin-bottom:6px">الموجود عندك دلوقتي: <b>BLS '+b0.b+'</b> · <b>كورسات '+b0.c+'</b></div>'
+  +'<div class="q" style="margin-top:6px">النسخ اللي لقيناها</div>'+rows
+  +'<div class="bd" style="margin-top:10px"><span class="b '+(gain||gainC?'ok':'n')+'">هيترجع: BLS '+gain+' · كورسات '+gainC+'</span></div>'
+  +'<div class="sub" style="margin-top:8px;line-height:1.8">الاسترجاع بيضيف الناقص بس — مش بيمسح ولا بيغير أي حاجة انت مدخلها.</div>'
+  +'<button class="btn" style="margin-top:10px;'+(changed?'':'opacity:.5')+'" '+(changed?'':'disabled')+' onclick="trRecoverDo()">استرجع دلوقتي</button>'
+  +'<button class="btn gh" style="margin-top:8px" onclick="trRecoverClose()">إلغاء</button>'
+  +cloudNote;
+ window.__spSrc=srcs;
+}
+function trRecoverDo(){
+ const srcs=window.__spSrc||[];if(!srcs.length)return;
+ try{snapT()}catch(e){}
+ syncIn();
+ const before=JSON.stringify(S),n=spMergeAll(S,srcs);
+ if(!n){trRecoverClose();return tell('مفيش بيانات ناقصة نقدر نرجعها من النسخ دي')}
+ save();if(!saveOK){S=JSON.parse(before);return tell('الاسترجاع ما اتحفظش على الجهاز. بياناتك الحالية زي ما هي.')}
+ try{trRender()}catch(e){}
+ trRecoverClose();render();
+ tell('تم الاسترجاع ✓ اترجع تدريب '+n+' زميل — باقي البيانات زي ما هي');
+}
 function bkCard(){return`<div class="card" style="margin-top:14px"><div class="q" style="margin-top:0">💾 نسخة احتياطية للبيانات</div><div class="sub" style="margin-bottom:8px;line-height:1.7">البيانات بتتحفظ على الموبايل لسنين. اعمل نسخة احتياطية آخر كل شهر وابعتها لنفسك (واتساب أو ملاحظات) عشان لو الموبايل اتغيّر أو اتمسح المتصفح ترجّعها.</div>
 <button class="btn sm" onclick="bkLink()">🔗 لينك جاهز للكمبيوتر — انسخه وافتحه في كروم</button>
 <div class="sub" style="margin:-2px 0 10px;line-height:1.7">اللينك فيه بياناتك في آخر الرابط نفسه، ومش بيتبعت لأي سيرفر. انسخه وافتحه في كروم على الكمبيوتر: البيانات بتتحمل لوحدها وبتضيف الناقص بس.</div>
@@ -408,7 +524,7 @@ function bkCard(){return`<div class="card" style="margin-top:14px"><div class="q
 <textarea id="bk" rows="3" placeholder="هنا بتلصق النسخة الاحتياطية للاسترجاع"></textarea>
 <button class="btn gh sm" style="margin:8px 0 0" onclick="bkRestore()">⬆️ دمج النسخة (بيضيف الناقص بس)</button>
 <div class="sub" style="margin-top:12px;line-height:1.8">📱 الموجود على الموبايل دلوقتي: ${S.staff.length} زميل · ${S.notes.length} ملاحظة · ${S.att.length} يوم حضور · ${S.ev.length} تقييم</div>
-${snapList()}</div>`}
+<button class="btn sm" style="margin:14px 0 0" onclick="trRecoverOpen()">🩺 استرجاع بيانات التدريب (BLS والكورسات)</button>${snapList()}</div>`}
 function junkS(s){try{if(!s)return true;if(String(s.name||'').trim()==='تجربة')return true;return !/^\d+$/.test(String(s.id))&&!String(s.sap||'').trim()}catch(e){return false}}
 function cleanS(o){try{if(!o||!o.staff)return null;o.staff=o.staff.filter(x=>!junkS(x));if(!o.staff.length)return null;return o}catch(e){return null}}
 function snapGet(){try{const a=JSON.parse(localStorage.getItem('endo_snaps')||'[]'),out=[];for(const x of a){let o=null;try{o=JSON.parse(x.j)}catch(e){}o=cleanS(o);if(o){x.j=JSON.stringify(o);out.push(x)}}return out}catch(e){return[]}}
@@ -1394,9 +1510,9 @@ function openTrain(id){if(document.getElementById('tov')){if(id){trId=id;trY=nul
  trId=id||(S.staff[0]?S.staff[0].id:null);trY=null;trRender();
 }
 function trSel(id){trId=id;trY=null;trName='';trDate='';trMsg='';trRender();const o=document.getElementById('tov');if(o)o.scrollTop=0}
-function trSet(k,v){const s=trAll().find(x=>x.id==trId);if(!s)return;s[k]=v;save();trRender();ack('تم الحفظ')}
-function trExp(n){const s=trAll().find(x=>x.id==trId);if(!s||!s.bls)return tell('سجّل تاريخ الحصول على BLS الأول');const d=new Date(s.bls+'T12:00:00');d.setFullYear(d.getFullYear()+n);s.blx=ymd(d);save();trRender();ack('تم حساب تاريخ الانتهاء')}
-function trClr(){const s=trAll().find(x=>x.id==trId);if(!s)return;ask('مسح تاريخ BLS للزميل ده؟ (الكورسات هتفضل زي ما هي)',()=>{delete s.bls;delete s.blx;save();trRender()})}
+function trSet(k,v){const s=trAll().find(x=>x.id==trId);if(!s)return;s[k]=v;if(k==='bls'||k==='blx')trDates(s);save();trRender();ack('تم الحفظ')}
+function trExp(n){const s=trAll().find(x=>x.id==trId);if(!s||!s.bls)return tell('سجّل تاريخ الحصول على BLS الأول');const d=new Date(s.bls+'T12:00:00');d.setFullYear(d.getFullYear()+n);s.blx=ymd(d);trDates(s);save();trRender();ack('تم حساب تاريخ الانتهاء')}
+function trClr(){const s=trAll().find(x=>x.id==trId);if(!s)return;ask('مسح تاريخ BLS للزميل ده؟ (الكورسات هتفضل زي ما هي)',()=>{delete s.bls;delete s.blx;trDates(s);save();trRender()})}
 function sugList(){const hide=(S.crsugHide||[]).map(x=>String(x).toLowerCase());const out=[];const seen={};
  const push=n=>{n=String(n||'').trim();if(!n)return;const k=n.toLowerCase();if(k=='bls'||seen[k]||hide.indexOf(k)>=0)return;seen[k]=1;out.push(n)};
  ['خدمة عملاء','GAHAR'].forEach(push);
@@ -1410,21 +1526,22 @@ function sugAdd(n){n=(n||'').trim();if(!n)return;const low=n.toLowerCase();if(lo
  S.crsug=S.crsug||[];if(S.crsug.some(x=>String(x).toLowerCase()==low))return;S.crsug.unshift(n);if(S.crsug.length>12)S.crsug=S.crsug.slice(0,12);save()}
 function trDrop(n){ask('تشيل «'+n+'» من المقترحات؟ الكورسات المسجلة مش هتتمسح',function(){const low=String(n).toLowerCase();
  S.crsugHide=S.crsugHide||[];if(!S.crsugHide.some(x=>String(x).toLowerCase()==low))S.crsugHide.push(n);
- S.crsug=(S.crsug||[]).filter(x=>String(x).toLowerCase()!=low);save();trRender()},'نعم، شيله')} function trNote(v){const s=trAll().find(x=>x.id==trId);if(!s)return;const t=(v||'').trim();if((s.blsn||'')===t)return;s.blsn=t;save();trRender();ack('اتحفظت الملاحظة')} function trAddStaff(){const n=($('trn')&&$('trn').value||'').trim();if(!n)return tell('اكتب اسم الزميل الأول');const role=($('trr')&&$('trr').value||'').trim();const sap=($('trs')&&$('trs').value||'').trim();
+ S.crsug=(S.crsug||[]).filter(x=>String(x).toLowerCase()!=low);save();trRender()},'نعم، شيله')} function trNote(v){const s=trAll().find(x=>x.id==trId);if(!s)return;const t=(v||'').trim();if((s.blsn||'')===t)return;s.blsn=t;s.blsnAt=trClock(s);save();trRender();ack('اتحفظت الملاحظة')} function trAddStaff(){const n=($('trn')&&$('trn').value||'').trim();if(!n)return tell('اكتب اسم الزميل الأول');const role=($('trr')&&$('trr').value||'').trim();const sap=($('trs')&&$('trs').value||'').trim();
  const id=Date.now();S.trStaff=S.trStaff||[];S.trStaff.push({id:id,name:n,role:role,sap:sap,em:'🧑',trOnly:true,lv:21});save();trId=id;trAddOpen=false;trY=null;trRender();ack('اتضاف للتدريب')}
-function trDelStaff(){const s=trAll().find(x=>x.id==trId);if(!s||!s.trOnly)return;ask('تشيل «'+s.name+'» من التدريب؟ كل اللي متسجل له هنا (BLS والكورسات) هيتشال، وباقي البروفايل مش هيتأثر',function(){S.trStaff=(S.trStaff||[]).filter(x=>x.id!=s.id);save();trId=null;trY=null;trAddOpen=false;trRender()},'نعم، شيله')} function trType(v){trName=v||'';const b=$('tadd');if(!b)return;const t=(v||'').trim();b.style.display=t?'':'none';if(t)b.textContent='➕ إضافة «'+t+'»'} function trQuick(n){const s=trAll().find(x=>x.id==trId);if(!s)return;const d=($('tcd')&&$('tcd').value)||trDate||'';s.crs=s.crs||[];s.crs.push({n:n,d:d});trDate=d;trMsg='✓ اتحفظ';save();trRender();ack('اتضاف: '+n);clearTimeout(window._trt);window._trt=setTimeout(function(){trMsg='';try{trRender()}catch(e){}},3000)} function trAddC(){const s=trAll().find(x=>x.id==trId);if(!s)return;const n=($('tcn').value||'').trim();if(!n)return tell('اكتب اسم الكورس الأول');const d=$('tcd').value||'';s.crs=s.crs||[];s.crs.push({n:n,d:d});sugAdd(n);trName='';trDate=d;trMsg='✓ اتحفظ';save();trRender();ack('تمت إضافة الكورس');clearTimeout(window._trt);window._trt=setTimeout(function(){trMsg='';try{trRender()}catch(e){}},3000)}
+function trDelStaff(){const s=trAll().find(x=>x.id==trId);if(!s||!s.trOnly)return;ask('تشيل «'+s.name+'» من التدريب؟ كل اللي متسجل له هنا (BLS والكورسات) هيتشال، وباقي البروفايل مش هيتأثر',function(){S.trStaff=(S.trStaff||[]).filter(x=>x.id!=s.id);save();trId=null;trY=null;trAddOpen=false;trRender()},'نعم، شيله')} function trType(v){trName=v||'';const b=$('tadd');if(!b)return;const t=(v||'').trim();b.style.display=t?'':'none';if(t)b.textContent='➕ إضافة «'+t+'»'} function trQuick(n){const s=trAll().find(x=>x.id==trId);if(!s)return;const d=($('tcd')&&$('tcd').value)||trDate||'';s.crs=s.crs||[];s.crs.push({n:n,d:d});trCourse(s,s.crs[s.crs.length-1],false);trDate=d;trMsg='✓ اتحفظ';save();trRender();ack('اتضاف: '+n);clearTimeout(window._trt);window._trt=setTimeout(function(){trMsg='';try{trRender()}catch(e){}},3000)} function trAddC(){const s=trAll().find(x=>x.id==trId);if(!s)return;const n=($('tcn').value||'').trim();if(!n)return tell('اكتب اسم الكورس الأول');const d=$('tcd').value||'';s.crs=s.crs||[];s.crs.push({n:n,d:d});trCourse(s,s.crs[s.crs.length-1],false);sugAdd(n);trName='';trDate=d;trMsg='✓ اتحفظ';save();trRender();ack('تمت إضافة الكورس');clearTimeout(window._trt);window._trt=setTimeout(function(){trMsg='';try{trRender()}catch(e){}},3000)}
 function trSave(){
- const s=trAll().find(x=>x.id==trId);if(!s)return;let ch=0;
+ const s=trAll().find(x=>x.id==trId);if(!s)return;let ch=0,datesChanged=false;
  const i=$('tbi'),x=$('tbx');
- if(i&&(i.value||'')!==(s.bls||'')){s.bls=i.value||'';ch++}
- if(x&&(x.value||'')!==(s.blx||'')){s.blx=x.value||'';ch++}
- const nb=$('tbn');if(nb&&(nb.value||'').trim()!==(s.blsn||'')){s.blsn=(nb.value||'').trim();ch++}
+ if(i&&(i.value||'')!==(s.bls||'')){s.bls=i.value||'';datesChanged=true;ch++}
+ if(x&&(x.value||'')!==(s.blx||'')){s.blx=x.value||'';datesChanged=true;ch++}
+ const nb=$('tbn');if(nb&&(nb.value||'').trim()!==(s.blsn||'')){s.blsn=(nb.value||'').trim();s.blsnAt=trClock(s);ch++}
  const n=($('tcn')&&$('tcn').value||'').trim();
- if(n){s.crs=s.crs||[];s.crs.push({n:n,d:($('tcd')&&$('tcd').value)||''});sugAdd(n);trName='';trDate='';ch++}
- save();trMsg=ch?'✓ اتحفظ':'✓ كله محفوظ';
- trRender();toast('✓ تم الحفظ');
+ if(n){s.crs=s.crs||[];s.crs.push({n:n,d:($('tcd')&&$('tcd').value)||''});trCourse(s,s.crs[s.crs.length-1],false);sugAdd(n);trName='';trDate='';ch++}
+ if(datesChanged)trDates(s);
+ save();trMsg=saveOK?(ch?'✓ اتحفظ':'✓ كله محفوظ'):'';
+ trRender();ack('تم الحفظ');
  clearTimeout(window._trt);window._trt=setTimeout(function(){trMsg='';try{trRender()}catch(e){}},3200)}
-function trDelC(i){const s=S.staff.find(x=>x.id==trId);if(!s||!s.crs)return;ask('مسح الكورس ده؟',()=>{s.crs.splice(i,1);save();trRender()})}
+function trDelC(i){const s=trAll().find(x=>x.id==trId);if(!s||!s.crs||!s.crs[i])return;ask('مسح الكورس ده؟',()=>{const c=s.crs[i];if(!c)return;s.crs.splice(i,1);if(!s.crs.some(x=>trKey(x)===trKey(c)))trCourse(s,c,true);save();trRender()})}
 function closeTrain(){const d=document.getElementById('tov');if(d)d.remove();const b=document.getElementById('trbar');if(b)b.remove()}
 function trainHome(){closeTrain();tab='day';cur=null;pf=null;rp=null;render();window.scrollTo(0,0)}
 function trRender(){const b=document.getElementById('tbd');if(!b){const x=document.getElementById('trbar');if(x)x.remove();return}
@@ -1603,10 +1720,10 @@ function QBu(x){return 'quran/'+x[2]+'.mp3'}
 /* مزامنة بين الموبايل والكمبيوتر — بتشتغل بعد تسجيل الدخول بحسابك */
 window.APP_SYNC={"col":"qwwz3rm8vznncehsis","doc":"main","keys":["endo_sys_v4"],"admin":"mohamedtaha21292@gmail.com","fb":{"apiKey":"AIzaSyAb68KhHL0AaAPY4fGfoqEsBQtH8gg9lHI","authDomain":"endoscopy-booking-b0297.firebaseapp.com","projectId":"endoscopy-booking-b0297","appId":"1:996959193080:web:c274a25f1599c63db8f80d"}};
 </script>
-<script src="sync-auth.js?v=20261215c"></script>
-<script>/* build 20261214a: never leave ?v= in the address bar. A cache-busted load is used once to fetch a new build, then the clean URL is restored immediately. */
+<script src="sync-auth.js?v=20261218a"></script>
+<script>/* build 20261218a: never leave ?v= in the address bar. A cache-busted load is used once to fetch a new build, then the clean URL is restored immediately. */
 (function(){try{
-  var VER='20261214a';
+  var VER='20261218a';
   var busted=/[?&]v=/.test(location.search);
   if(busted){try{history.replaceState(null,'',location.pathname+(location.hash||''))}catch(e){}}
   if(localStorage.getItem('app.ver')===VER)return;
