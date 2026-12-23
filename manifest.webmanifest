@@ -1,0 +1,32 @@
+{
+ "id": "/staff-profile/",
+ "name": "Staff Profile - مستشفى العربي",
+ "short_name": "Staff Profile",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "/staff-profile/",
+ "scope": "/staff-profile/",
+ "display": "standalone",
+ "background_color": "#eef4f4",
+ "theme_color": "#0f5a5f",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
