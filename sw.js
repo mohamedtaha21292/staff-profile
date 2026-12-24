@@ -1,5 +1,5 @@
 /* Staff Profile service worker: app shell + Quran audio cached on the device so everything works offline. */
-const V='sp-20261224g';
+const V='sp-20261224h';
 const SHELL=['./','./index.html','./manifest.webmanifest','./sync-auth.js','./firebase-app-compat.js','./firebase-auth-compat.js','./firebase-firestore-compat.js'];
 const AUD=['001','009-001','017-001','019-001','020-001','034-001','035-001','036','047','048','055','056','067','087','089','092'].map(n=>'quran/'+n+'.mp3');
 
