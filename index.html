@@ -489,8 +489,8 @@ const pl=m=>!m?'كل الفترات':m.length==4?'سنة '+m:AR(m+'-01',{month:'
 /* ===== المخالفات: طباعة + كارت واتساب ===== */
 let vwho='',vty='neg',imgName='violations.png';
 const VTY={
- neg:{t:'سجل المخالفات والملاحظات السلبية',sh:'المخالفات',one:'مخالفة',two:'مخالفتين',many:'مخالفات',c:'#b91c1c',bg:'#fbeeee'},
- pos:{t:'سجل الإيجابيات والملاحظات الإيجابية',sh:'الإيجابيات',one:'إيجابية',two:'إيجابيتين',many:'إيجابيات',c:'#15803d',bg:'#edf7f0'}
+ neg:{t:'سجل الملاحظات',sh:'المخالفات',one:'مخالفة',two:'مخالفتين',many:'مخالفات',c:'#b91c1c',bg:'#fbeeee'},
+ pos:{t:'سجل الملاحظات',sh:'الإيجابيات',one:'إيجابية',two:'إيجابيتين',many:'إيجابيات',c:'#15803d',bg:'#edf7f0'}
 };
 function vioTypes(){return vty=='both'?['neg','pos']:[vty]}
 function vioW(n,k){return n+' '+(n==1?k.one:n==2?k.two:k.many)}
@@ -514,7 +514,7 @@ function vioCountTxt(){
 }
 function vioBox(){
  const n=vioTotal(),dm=n?'':' dim',bt=n?'':(vty=='pos'?'مفيش إيجابيات':vty=='both'?'مفيش نتائج':'مفيش مخالفات');
- return `<div class="card"><div class="q" style="margin-top:0">🧾 المخالفات والإيجابيات — كارت</div>
+ return `<div class="card"><div class="q" style="margin-top:0">🧾 سجل الملاحظات — كارت</div>
  <div class="sub" style="margin-bottom:6px">اختار النوع والزميل — بيتمشي على الفترة المختارة فوق (${esc(perLabel())})</div>
  <div class="row" style="margin-bottom:8px;flex-wrap:wrap"><button class="chip ${vty=='neg'?'on':''}" onclick="vty='neg';render()">➖ مخالفات</button><button class="chip ${vty=='pos'?'on':''}" onclick="vty='pos';render()">➕ إيجابيات</button><button class="chip ${vty=='both'?'on':''}" onclick="vty='both';render()">➕➖ الاتنين مع بعض</button></div>
  <select onchange="vwho=this.value;render()"><option value="">كل الزملاء</option>${S.staff.map(s=>`<option value="${esc(String(s.id))}" ${String(vwho)===String(s.id)?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
@@ -536,7 +536,7 @@ function vioPrint(){
  const lg=document.querySelector('.lg img');
  const now=new Date(),today=AR(D(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}),tm=now.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
  let h='<div class="pv-h">'+(lg?'<img src="'+lg.src+'" alt="">':'')+'<div><b>مستشفى العربي</b><span>وحدة المناظير · Endoscopy Unit</span></div></div>';
- h+='<div class="pv-ttl">'+(multi?'سجل المخالفات والإيجابيات':VTY[secs[0].t].t)+'</div>';
+ h+='<div class="pv-ttl">'+('سجل الملاحظات')+'</div>';
  h+='<div class="pv-meta">'+esc(vioMeta(secs,today))+'</div>';
  secs.forEach(o=>{
   const k=VTY[o.t],cnt=o.gs.reduce((a,g)=>a+g.vs.length,0);
@@ -589,7 +589,7 @@ async function vioCardImg(){
  x.fillStyle='#fff';x.font='800 44px '+FF;x.fillText('مستشفى العربي',W-P-120,90);
  x.font='500 24px '+FF;x.fillText('وحدة المناظير · Endoscopy Unit',W-P-120,130);
  let y=170+26;
- x.fillStyle=TEAL;x.font='800 40px '+FF;x.fillText(multi?'سجل المخالفات والإيجابيات':VTY[secs[0].t].t,W-P,y+46);
+ x.fillStyle=TEAL;x.font='800 40px '+FF;x.fillText('سجل الملاحظات',W-P,y+46);
  x.fillStyle=MU;x.font='500 24px '+FF;
  x.fillText(vioMeta(secs,AR(D(),{day:'numeric',month:'long',year:'numeric'})),W-P,y+92);
  y+=92+72;
@@ -624,7 +624,7 @@ async function vioCardImg(){
  x.restore();x.strokeStyle=TEAL;x.lineWidth=8;x.strokeRect(4,4,OUT_W-8,OUT_H-8);
  imgUrl=c.toDataURL('image/png');
  imgName=multi?'violations-positives.png':(secs[0].t=='pos'?'positives.png':'violations.png');
- const ttl=multi?'كارت المخالفات والإيجابيات':VTY[secs[0].t].t;
+ const ttl='سجل الملاحظات';
  const im=document.getElementById('im');
  im.innerHTML=`<div class="imb"><div class="sub" style="text-align:center;margin-bottom:8px">الكارت جاهز — اضغط مطولًا على الصورة لحفظها، أو استخدم زرار المشاركة</div><img src="${imgUrl}" alt="${esc(ttl)}"><button class="btn" style="margin-top:8px" onclick="vioShare()">📤 مشاركة الكارت</button><a class="btn gh" style="display:block;margin-top:8px;text-align:center;text-decoration:none" href="${imgUrl}" download="${imgName}">⬇️ تنزيل الصورة</a><button class="btn gh" style="margin-top:8px" onclick="closeImg()">إغلاق</button></div>`;
  im.style.display='block';
