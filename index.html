@@ -224,6 +224,11 @@ nav button{font-size:12px;padding:10px 0}
  #prv .pv-t.cols{columns:2;column-gap:10mm;text-align:justify}
  #prv .pv-f{margin-top:14px;border-top:1px solid #bbb;padding-top:6px;text-align:center;font-size:9pt;color:#555}
  #prv .pv-f b{display:block;font-size:10pt;color:#0f5a5f}
+ #prv .pv-end{break-inside:avoid}
+ #prv .pv-sign{display:flex;direction:rtl;justify-content:space-between;gap:18mm;margin:8mm 0 5mm;break-inside:avoid}
+ #prv .pv-sign>div{width:44%;text-align:center}
+ #prv .pv-sign .pv-line{height:16mm;border-bottom:1px solid #555;margin-bottom:2mm}
+ #prv .pv-sign b{font-size:10pt;font-weight:600}
 }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet"></head>
@@ -513,7 +518,8 @@ function vioPrint(){
   });
   h+='</div>';
  });
- h+='<div class="pv-f"><b>تصميم وتطوير م. محمد طه</b>'+esc(today)+' · '+esc(tm)+'</div>';
+ h+='<div class="pv-end"><div class="pv-sign"><div><div class="pv-line"></div><b>توقيع الممرض</b></div><div><div class="pv-line"></div><b>مشرف الوحدة</b></div></div>';
+ h+='<div class="pv-f"><b>تصميم وتطوير م. محمد طه</b>'+esc(today)+' · '+esc(tm)+'</div></div>';
  const d0=document.createElement('div');d0.id='prv';d0.innerHTML=h;document.body.appendChild(d0);
  setTimeout(()=>{try{window.print()}catch(e){}},80);
 }
@@ -537,9 +543,9 @@ async function vioCardImg(){
  });
  const total=rows.reduce((t,r)=>t+r.h,0);
  const top=170+26+92+72;
- const H=top+total+40+130;
- const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.direction='rtl';x.textAlign='right';
- x.fillStyle='#fff';x.fillRect(0,0,W,H);
+ const OUT_W=1240,OUT_H=1754,R=OUT_W/W,PAGE_H=OUT_H/R,SIG=112,fit=Math.min(1,(PAGE_H-20)/(494+total)),virtualH=PAGE_H/fit,gap=Math.max(0,virtualH-20-(494+total));
+ const c=document.createElement('canvas');c.width=OUT_W;c.height=OUT_H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,OUT_W,OUT_H);x.save();x.translate((OUT_W-W*R*fit)/2,0);x.scale(R*fit,R*fit);x.direction='rtl';x.textAlign='right';
+ x.fillStyle='#fff';x.fillRect(0,0,W,virtualH);
  const gg=x.createLinearGradient(0,0,W,170);gg.addColorStop(0,'#0a434a');gg.addColorStop(1,'#14707a');x.fillStyle=gg;x.fillRect(0,0,W,170);
  rr(x,W-P-96,37,96,96,22,'#fff');
  try{x.drawImage(document.querySelector('.lg img'),W-P-80,53,64,64)}catch(e){}
@@ -564,11 +570,17 @@ async function vioCardImg(){
    y+=r.h;
   }
  });
- y+=12;x.fillStyle='#d5e3e4';x.fillRect(P,y,W-2*P,2);
+ y+=gap+12;x.fillStyle='#d5e3e4';x.fillRect(P,y,W-2*P,2);
+ const mid=W/2,sy=y+61;
+ x.strokeStyle='#90a4a8';x.lineWidth=2;x.beginPath();x.moveTo(P+20,sy);x.lineTo(mid-18,sy);x.moveTo(mid+18,sy);x.lineTo(W-P-20,sy);x.stroke();
+ x.textAlign='center';x.fillStyle=TX;x.font='400 19px '+FF;
+ x.fillText('مشرف الوحدة',(P+20+mid-18)/2,sy+25);
+ x.fillText('توقيع الممرض',(mid+18+W-P-20)/2,sy+25);
+ y+=SIG;x.fillStyle='#d5e3e4';x.fillRect(P,y,W-2*P,2);
  x.textAlign='center';x.fillStyle=MU;x.font='400 20px '+FF;
  x.fillText('تاريخ الإصدار: '+new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),W/2,y+46);
  x.fillStyle=TEAL;x.font='700 22px '+FF;x.fillText('تصميم وتطوير م. محمد طه',W/2,y+82);
- x.strokeStyle=TEAL;x.lineWidth=8;x.strokeRect(4,4,W-8,H-8);
+ x.restore();x.strokeStyle=TEAL;x.lineWidth=8;x.strokeRect(4,4,OUT_W-8,OUT_H-8);
  imgUrl=c.toDataURL('image/png');
  const im=document.getElementById('im');
  im.innerHTML=`<div class="imb"><div class="sub" style="text-align:center;margin-bottom:8px">الكارت جاهز — اضغط مطولًا على الصورة لحفظها، أو استخدم زرار المشاركة</div><img src="${imgUrl}" alt="كارت المخالفات"><button class="btn" style="margin-top:8px" onclick="vioShare()">📤 مشاركة الكارت</button><a class="btn gh" style="display:block;margin-top:8px;text-align:center;text-decoration:none" href="${imgUrl}" download="violations.png">⬇️ تنزيل الصورة</a><button class="btn gh" style="margin-top:8px" onclick="closeImg()">إغلاق</button></div>`;
