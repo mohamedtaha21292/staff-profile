@@ -208,7 +208,7 @@ nav button{font-size:12px;padding:10px 0}
  @page{size:A4;margin:12mm}
  html,body{background:#fff!important;color:#000!important}
  body>*:not(#prv){display:none!important}
- #prv{display:block!important;direction:rtl;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#111;font-size:12pt}
+ #prv{display:flex!important;flex-direction:column;min-height:273mm;box-sizing:border-box;direction:rtl;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#111;font-size:12pt}
  #prv .pv-h{display:flex;align-items:center;gap:10px;border-bottom:3px solid #0f5a5f;padding-bottom:8px;margin-bottom:10px}
  #prv .pv-h img{width:52px;height:52px;object-fit:contain}
  #prv .pv-h b{font-size:15pt;display:block;line-height:1.35}
@@ -224,7 +224,7 @@ nav button{font-size:12px;padding:10px 0}
  #prv .pv-t.cols{columns:2;column-gap:10mm;text-align:justify}
  #prv .pv-f{margin-top:14px;border-top:1px solid #bbb;padding-top:6px;text-align:center;font-size:9pt;color:#555}
  #prv .pv-f b{display:block;font-size:10pt;color:#0f5a5f}
- #prv .pv-end{break-inside:avoid}
+ #prv .pv-end{break-inside:avoid;margin-top:auto}
  #prv .pv-sign{display:flex;direction:rtl;justify-content:space-between;gap:18mm;margin:8mm 0 5mm;break-inside:avoid}
  #prv .pv-sign>div{width:44%;text-align:center}
  #prv .pv-sign .pv-line{height:16mm;border-bottom:1px solid #555;margin-bottom:2mm}
