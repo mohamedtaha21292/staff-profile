@@ -543,7 +543,7 @@ async function vioCardImg(){
  });
  const total=rows.reduce((t,r)=>t+r.h,0);
  const top=170+26+92+72;
- const OUT_W=1240,OUT_H=1754,R=OUT_W/W,PAGE_H=OUT_H/R,SIG=112,fit=Math.min(1,(PAGE_H-20)/(494+total)),virtualH=PAGE_H/fit,gap=Math.max(0,virtualH-20-(494+total));
+ const OUT_W=1240,OUT_H=1754,R=OUT_W/W,PAGE_H=OUT_H/R,SIG=112,fit=Math.min(1,(PAGE_H-20)/(566+total)),virtualH=PAGE_H/fit,gap=Math.max(0,virtualH-20-(566+total));
  const c=document.createElement('canvas');c.width=OUT_W;c.height=OUT_H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,OUT_W,OUT_H);x.save();x.translate((OUT_W-W*R*fit)/2,0);x.scale(R*fit,R*fit);x.direction='rtl';x.textAlign='right';
  x.fillStyle='#fff';x.fillRect(0,0,W,virtualH);
  const gg=x.createLinearGradient(0,0,W,170);gg.addColorStop(0,'#0a434a');gg.addColorStop(1,'#14707a');x.fillStyle=gg;x.fillRect(0,0,W,170);
