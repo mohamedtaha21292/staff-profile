@@ -229,6 +229,11 @@ nav button{font-size:12px;padding:10px 0}
  #prv .pv-sign>div{width:44%;text-align:center}
  #prv .pv-sign .pv-line{height:16mm;border-bottom:1px solid #555;margin-bottom:2mm}
  #prv .pv-sign b{font-size:10pt;font-weight:600}
+ #prv .pv-grp{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5pt;font-weight:800;color:#0f5a5f;background:#eef4f5;border-inline-start:4px solid #0f5a5f;padding:5px 8px;margin:12px 0 8px;break-after:avoid;break-inside:avoid}
+ #prv .pv-grp.pos{color:#15803d;background:#edf7f0;border-inline-start-color:#15803d}
+ #prv .pv-grp small{font-weight:600;font-size:9.5pt;color:#555}
+ #prv .pv-it.neg .pv-d{color:#b91c1c}
+ #prv .pv-it.pos .pv-d{color:#15803d}
 }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet"></head>
@@ -482,41 +487,68 @@ function years(){return [...new Set(months().map(m=>m.slice(0,4)))]}
 const pl=m=>!m?'كل الفترات':m.length==4?'سنة '+m:AR(m+'-01',{month:'long',year:'numeric'});
 
 /* ===== المخالفات: طباعة + كارت واتساب ===== */
-let vwho='';
-function vioList(sid){
- const m=lmon?String(lmon):'',cut=ago(31);
- return (S.notes||[]).filter(n=>n.ty=='neg'&&(!sid||String(n.sid)==String(sid))&&(m?String(n.date).startsWith(m):String(n.date)>=cut)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||((+a.id||0)-(+b.id||0)));
+let vwho='',vty='neg',imgName='violations.png';
+const VTY={
+ neg:{t:'سجل المخالفات والملاحظات السلبية',sh:'المخالفات',one:'مخالفة',two:'مخالفتين',many:'مخالفات',c:'#b91c1c',bg:'#fbeeee'},
+ pos:{t:'سجل الإيجابيات والملاحظات الإيجابية',sh:'الإيجابيات',one:'إيجابية',two:'إيجابيتين',many:'إيجابيات',c:'#15803d',bg:'#edf7f0'}
+};
+function vioTypes(){return vty=='both'?['neg','pos']:[vty]}
+function vioW(n,k){return n+' '+(n==1?k.one:n==2?k.two:k.many)}
+function vioList(sid,ty){
+ const m=lmon?String(lmon):'',cut=ago(31),t=ty||(vty=='both'?'neg':vty);
+ return (S.notes||[]).filter(n=>n.ty==t&&(!sid||String(n.sid)==String(sid))&&(m?String(n.date).startsWith(m):String(n.date)>=cut)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||((+a.id||0)-(+b.id||0)));
 }
-function vioGroups(){
+function vioGroups(ty){
  const list=vwho?S.staff.filter(s=>String(s.id)===String(vwho)):S.staff;
- const out=[];list.forEach(s=>{const vs=vioList(s.id);if(vs.length)out.push({s:s,vs:vs})});return out;
+ const out=[];list.forEach(s=>{const vs=vioList(s.id,ty);if(vs.length)out.push({s:s,vs:vs})});return out;
 }
-function vioTotal(){return vioGroups().reduce((t,g)=>t+g.vs.length,0)}
+function vioCount(ty){return vioGroups(ty).reduce((t,g)=>t+g.vs.length,0)}
+function vioTotal(){return vty=='both'?vioCount('neg')+vioCount('pos'):vioCount(vty)}
 function perLabel(){return lmon?AR(lmon+'-01',{month:'long',year:'numeric'}):'آخر 31 يوم'}
+function vioNone(){return vty=='pos'?'مفيش إيجابيات مسجلة في الفترة دي':vty=='both'?'مفيش مخالفات ولا إيجابيات في الفترة دي':'مفيش مخالفات مسجلة في الفترة دي'}
+function vioCountTxt(){
+ const a=vioCount('neg'),b=vioCount('pos');
+ if(vty=='pos')return b+' إيجابية مسجلة في '+perLabel();
+ if(vty=='both')return a+' مخالفة و '+b+' إيجابية في '+perLabel();
+ return a+' مخالفة مسجلة في '+perLabel();
+}
 function vioBox(){
- const n=vioTotal();
- return `<div class="card"><div class="q" style="margin-top:0">🧾 المخالفات — طباعة أو كارت</div>
- <div class="sub" style="margin-bottom:6px">اختار زميل أو «كل الزملاء» — بيتمشي على الفترة المختارة فوق (${esc(perLabel())})</div>
+ const n=vioTotal(),dm=n?'':' dim',bt=n?'':(vty=='pos'?'مفيش إيجابيات':vty=='both'?'مفيش نتائج':'مفيش مخالفات');
+ return `<div class="card"><div class="q" style="margin-top:0">🧾 المخالفات والإيجابيات — طباعة أو كارت</div>
+ <div class="sub" style="margin-bottom:6px">اختار النوع والزميل — بيتمشي على الفترة المختارة فوق (${esc(perLabel())})</div>
+ <div class="row" style="margin-bottom:8px;flex-wrap:wrap"><button class="chip ${vty=='neg'?'on':''}" onclick="vty='neg';render()">➖ مخالفات</button><button class="chip ${vty=='pos'?'on':''}" onclick="vty='pos';render()">➕ إيجابيات</button><button class="chip ${vty=='both'?'on':''}" onclick="vty='both';render()">➕➖ الاتنين مع بعض</button></div>
  <select onchange="vwho=this.value;render()"><option value="">كل الزملاء</option>${S.staff.map(s=>`<option value="${esc(String(s.id))}" ${String(vwho)===String(s.id)?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
- <div class="row" style="margin-top:8px"><button class="btn sm ${n?'':'dim'}" style="margin:0" onclick="vioPrint()">${n?'🖨️ طباعة':'مفيش مخالفات'}</button><button class="btn sm ${n?'':'dim'}" style="margin:0" onclick="vioCardImg()">${n?'📤 كارت واتساب':'مفيش مخالفات'}</button></div>
- <div class="sub" style="margin-top:6px">${n?n+' مخالفة مسجلة في '+esc(perLabel()):'مفيش مخالفات مسجلة في الفترة دي'}</div></div>`;
+ <div class="row" style="margin-top:8px"><button class="btn sm${dm}" style="margin:0" onclick="vioPrint()">${n?'🖨️ طباعة':bt}</button><button class="btn sm${dm}" style="margin:0" onclick="vioCardImg()">${n?'📤 كارت واتساب':bt}</button></div>
+ <div class="sub" style="margin-top:6px">${n?esc(vioCountTxt()):esc(vioNone())}</div></div>`;
+}
+function vioMeta(secs,today){
+ const cnt=t=>secs.filter(o=>o.t==t).reduce((a,o)=>a+o.gs.reduce((x,g)=>x+g.vs.length,0),0);
+ let m='الفترة: '+perLabel()+' · ';
+ if(secs.length>1)m+='عدد المخالفات: '+cnt('neg')+' · عدد الإيجابيات: '+cnt('pos');
+ else m+=secs[0].t=='pos'?'عدد الإيجابيات: '+cnt('pos'):'عدد المخالفات: '+cnt('neg');
+ return m+' · تاريخ الطباعة: '+today;
 }
 function vioPrint(){
- const gs=vioGroups();if(!gs.length)return tell('مفيش مخالفات في الفترة دي');
+ const secs=vioTypes().map(t=>({t:t,gs:vioGroups(t)})).filter(o=>o.gs.length);
+ if(!secs.length)return tell(vioNone());
+ const multi=secs.length>1;
  const old=document.getElementById('prv');if(old)old.remove();
  const lg=document.querySelector('.lg img');
  const now=new Date(),today=AR(D(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}),tm=now.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
- const tot=gs.reduce((t,g)=>t+g.vs.length,0);
  let h='<div class="pv-h">'+(lg?'<img src="'+lg.src+'" alt="">':'')+'<div><b>مستشفى العربي</b><span>وحدة المناظير · Endoscopy Unit</span></div></div>';
- h+='<div class="pv-ttl">سجل المخالفات والملاحظات السلبية</div>';
- h+='<div class="pv-meta">الفترة: '+esc(perLabel())+' · عدد المخالفات: '+tot+' · تاريخ الطباعة: '+esc(today)+'</div>';
- gs.forEach(g=>{
-  h+='<div class="pv-sec"><div class="pv-nm"><span>'+esc(g.s.name)+'</span><small>'+esc(g.s.role||'')+(g.s.sap?' · SAP '+esc(g.s.sap):'')+' · '+g.vs.length+' مخالفة</small></div>';
-  g.vs.forEach(n=>{
-   const t=String(n.text||'');
-   h+='<div class="pv-it"><div class="pv-d">'+esc(AR(n.date,{day:'numeric',month:'long',year:'numeric'}))+'</div><div class="pv-t'+(t.length>140?' cols':'')+'">'+esc(t)+'</div></div>';
+ h+='<div class="pv-ttl">'+(multi?'سجل المخالفات والإيجابيات':VTY[secs[0].t].t)+'</div>';
+ h+='<div class="pv-meta">'+esc(vioMeta(secs,today))+'</div>';
+ secs.forEach(o=>{
+  const k=VTY[o.t],cnt=o.gs.reduce((a,g)=>a+g.vs.length,0);
+  if(multi)h+='<div class="pv-grp '+o.t+'"><span>'+esc(k.sh)+'</span><small>'+vioW(cnt,k)+'</small></div>';
+  o.gs.forEach(g=>{
+   h+='<div class="pv-sec"><div class="pv-nm"><span>'+esc(g.s.name)+'</span><small>'+esc(g.s.role||'')+(g.s.sap?' · SAP '+esc(g.s.sap):'')+' · '+vioW(g.vs.length,k)+'</small></div>';
+   g.vs.forEach(n=>{
+    const t=String(n.text||'');
+    h+='<div class="pv-it '+o.t+'"><div class="pv-d">'+esc(AR(n.date,{day:'numeric',month:'long',year:'numeric'}))+'</div><div class="pv-t'+(t.length>140?' cols':'')+'">'+esc(t)+'</div></div>';
+   });
+   h+='</div>';
   });
-  h+='</div>';
  });
  h+='<div class="pv-end"><div class="pv-sign"><div><div class="pv-line"></div><b>توقيع الممرض</b></div><div><div class="pv-line"></div><b>مشرف الوحدة</b></div></div>';
  h+='<div class="pv-f"><b>تصميم وتطوير م. محمد طه</b>'+esc(today)+' · '+esc(tm)+'</div></div>';
@@ -524,26 +556,31 @@ function vioPrint(){
  setTimeout(()=>{try{window.print()}catch(e){}},80);
 }
 async function vioCardImg(){
- const gs=vioGroups();if(!gs.length)return tell('مفيش مخالفات في الفترة دي');
+ const secs=vioTypes().map(t=>({t:t,gs:vioGroups(t)})).filter(o=>o.gs.length);
+ if(!secs.length)return tell(vioNone());
+ const multi=secs.length>1;
  try{await Promise.all(['400 26px','700 30px','800 40px'].map(f=>document.fonts.load(f+' Cairo','مستشفى العربي 123')))}catch(e){}
- const W=900,P=50,FF="Cairo,'Segoe UI',Tahoma,system-ui,sans-serif",TEAL='#0f5a5f',MU='#5f7780',TX='#1b2a33',BAD='#b91c1c';
+ const W=900,P=50,FF="Cairo,'Segoe UI',Tahoma,system-ui,sans-serif",TEAL='#0f5a5f',MU='#5f7780',TX='#1b2a33',BAD='#b91c1c',OK='#15803d';
  const sc=document.createElement('canvas').getContext('2d');sc.direction='rtl';
  const wrap=(t,f,mw)=>{sc.font=f;const out=[];String(t).split('\n').forEach(par=>{let cur='';par.split(' ').forEach(w=>{const tt=cur?cur+' '+w:w;if(sc.measureText(tt).width>mw&&cur){out.push(cur);cur=w}else cur=tt});out.push(cur)});return out};
  const DATW=150,TW=W-2*P-DATW,colW=Math.floor((TW-26)/2),LH=40;
  const rows=[];
- gs.forEach(g=>{
-  rows.push({k:'nm',nm:g.s.name,sub:(g.s.role||'')+(g.s.sap?' · SAP '+g.s.sap:'')+' · '+g.vs.length+' مخالفة',h:86});
-  g.vs.forEach(n=>{
-   const t=String(n.text||'').trim();
-   let l1,l2=[];
-   if(t.length>140){l1=wrap(t,'400 25px '+FF,colW);l2=l1.splice(Math.ceil(l1.length/2))}
-   else l1=wrap(t,'400 25px '+FF,TW);
-   rows.push({k:'it',d:AR(n.date,{day:'numeric',month:'long'}),l1:l1,l2:l2,h:Math.max(l1.length,l2.length)*LH+26});
+ secs.forEach(o=>{
+  const k=VTY[o.t],col=o.t=='pos'?OK:BAD,cnt=o.gs.reduce((a,g)=>a+g.vs.length,0);
+  if(multi)rows.push({k:'grp',t:k.sh+' — '+vioW(cnt,k),c:col,bg:k.bg,h:74});
+  o.gs.forEach(g=>{
+   rows.push({k:'nm',nm:g.s.name,sub:(g.s.role||'')+(g.s.sap?' · SAP '+g.s.sap:'')+' · '+vioW(g.vs.length,k),h:86});
+   g.vs.forEach(n=>{
+    const t=String(n.text||'').trim();
+    let l1,l2=[];
+    if(t.length>140){l1=wrap(t,'400 25px '+FF,colW);l2=l1.splice(Math.ceil(l1.length/2))}
+    else l1=wrap(t,'400 25px '+FF,TW);
+    rows.push({k:'it',d:AR(n.date,{day:'numeric',month:'long'}),c:col,l1:l1,l2:l2,h:Math.max(l1.length,l2.length)*LH+26});
+   });
   });
  });
  const total=rows.reduce((t,r)=>t+r.h,0);
- const top=170+26+92+72;
- const OUT_W=1240,OUT_H=1754,R=OUT_W/W,PAGE_H=OUT_H/R,SIG=112,fit=Math.min(1,(PAGE_H-20)/(566+total)),virtualH=PAGE_H/fit,gap=Math.max(0,virtualH-20-(566+total));
+ const OUT_W=1240,OUT_H=1754,R=OUT_W/W,PAGE_H=OUT_H/R,SIG=112,fit=Math.min(1,(PAGE_H-46)/(566+total)),virtualH=PAGE_H/fit,gap=Math.max(0,virtualH-46-(566+total));
  const c=document.createElement('canvas');c.width=OUT_W;c.height=OUT_H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,OUT_W,OUT_H);x.save();x.translate((OUT_W-W*R*fit)/2,0);x.scale(R*fit,R*fit);x.direction='rtl';x.textAlign='right';
  x.fillStyle='#fff';x.fillRect(0,0,W,virtualH);
  const gg=x.createLinearGradient(0,0,W,170);gg.addColorStop(0,'#0a434a');gg.addColorStop(1,'#14707a');x.fillStyle=gg;x.fillRect(0,0,W,170);
@@ -552,17 +589,21 @@ async function vioCardImg(){
  x.fillStyle='#fff';x.font='800 44px '+FF;x.fillText('مستشفى العربي',W-P-120,90);
  x.font='500 24px '+FF;x.fillText('وحدة المناظير · Endoscopy Unit',W-P-120,130);
  let y=170+26;
- x.fillStyle=TEAL;x.font='800 40px '+FF;x.fillText('سجل المخالفات والملاحظات السلبية',W-P,y+46);
+ x.fillStyle=TEAL;x.font='800 40px '+FF;x.fillText(multi?'سجل المخالفات والإيجابيات':VTY[secs[0].t].t,W-P,y+46);
  x.fillStyle=MU;x.font='500 24px '+FF;
- x.fillText('الفترة: '+perLabel()+' · عدد المخالفات: '+gs.reduce((t,g)=>t+g.vs.length,0)+' · '+AR(D(),{day:'numeric',month:'long',year:'numeric'}),W-P,y+92);
+ x.fillText(vioMeta(secs,AR(D(),{day:'numeric',month:'long',year:'numeric'})),W-P,y+92);
  y+=92+72;
  rows.forEach(r=>{
-  if(r.k=='nm'){
+  if(r.k=='grp'){
+   x.fillStyle=r.bg;x.fillRect(P,y,W-2*P,r.h-16);
+   x.fillStyle=r.c;x.font='800 30px '+FF;x.fillText(r.t,W-P-16,y+42);
+   y+=r.h;
+  }else if(r.k=='nm'){
    x.fillStyle=TEAL;x.font='800 32px '+FF;x.fillText(r.nm,W-P,y+34);
    x.fillStyle=MU;x.font='500 22px '+FF;x.fillText(r.sub,W-P,y+68);
    y+=r.h-12;x.fillStyle='#d5e3e4';x.fillRect(P,y,W-2*P,2);y+=12;
   }else{
-   x.fillStyle=BAD;x.font='700 21px '+FF;x.fillText(r.d,W-P,y+28);
+   x.fillStyle=r.c;x.font='700 21px '+FF;x.fillText(r.d,W-P,y+28);
    x.fillStyle=TX;x.font='400 25px '+FF;
    const x1=W-P-DATW;
    r.l1.forEach((ln,i)=>x.fillText(ln,x1,y+28+i*LH));
@@ -582,15 +623,17 @@ async function vioCardImg(){
  x.fillStyle=TEAL;x.font='700 22px '+FF;x.fillText('تصميم وتطوير م. محمد طه',W/2,y+82);
  x.restore();x.strokeStyle=TEAL;x.lineWidth=8;x.strokeRect(4,4,OUT_W-8,OUT_H-8);
  imgUrl=c.toDataURL('image/png');
+ imgName=multi?'violations-positives.png':(secs[0].t=='pos'?'positives.png':'violations.png');
+ const ttl=multi?'كارت المخالفات والإيجابيات':VTY[secs[0].t].t;
  const im=document.getElementById('im');
- im.innerHTML=`<div class="imb"><div class="sub" style="text-align:center;margin-bottom:8px">الكارت جاهز — اضغط مطولًا على الصورة لحفظها، أو استخدم زرار المشاركة</div><img src="${imgUrl}" alt="كارت المخالفات"><button class="btn" style="margin-top:8px" onclick="vioShare()">📤 مشاركة الكارت</button><a class="btn gh" style="display:block;margin-top:8px;text-align:center;text-decoration:none" href="${imgUrl}" download="violations.png">⬇️ تنزيل الصورة</a><button class="btn gh" style="margin-top:8px" onclick="closeImg()">إغلاق</button></div>`;
+ im.innerHTML=`<div class="imb"><div class="sub" style="text-align:center;margin-bottom:8px">الكارت جاهز — اضغط مطولًا على الصورة لحفظها، أو استخدم زرار المشاركة</div><img src="${imgUrl}" alt="${esc(ttl)}"><button class="btn" style="margin-top:8px" onclick="vioShare()">📤 مشاركة الكارت</button><a class="btn gh" style="display:block;margin-top:8px;text-align:center;text-decoration:none" href="${imgUrl}" download="${imgName}">⬇️ تنزيل الصورة</a><button class="btn gh" style="margin-top:8px" onclick="closeImg()">إغلاق</button></div>`;
  im.style.display='block';
 }
 async function vioShare(){
  try{const b=atob(imgUrl.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
-  const f=new File([u],'violations.png',{type:'image/png'});
+  const f=new File([u],imgName,{type:'image/png'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name=='AbortError')return}
- try{const a=document.createElement('a');a.href=imgUrl;a.download='violations.png';document.body.appendChild(a);a.click();a.remove();toast('✓ الصورة اتنزلت')}catch(e){tell('اضغط مطولًا على الصورة لحفظها')}
+ try{const a=document.createElement('a');a.href=imgUrl;a.download=imgName;document.body.appendChild(a);a.click();a.remove();toast('✓ الصورة اتنزلت')}catch(e){tell('اضغط مطولًا على الصورة لحفظها')}
 }
 function logNote(n,wide){
  const ic=n.ty=='pos'?'➕':n.ty=='msg'?'💬':'➖';
