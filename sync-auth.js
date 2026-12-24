@@ -306,13 +306,26 @@
 
   function stop() { if (unsub) { unsub(); unsub = null; } }
 
+  var SS_REDIR = 'appsync.' + COL + '.redirect';
+  function setRedirectFlag(v) { try { if (v) sessionStorage.setItem(SS_REDIR, '1'); else sessionStorage.removeItem(SS_REDIR); } catch (e) {} }
+  function getRedirectFlag() { try { return sessionStorage.getItem(SS_REDIR) === '1'; } catch (e) { return false; } }
+  function toRedirect(p) {
+    setRedirectFlag(true);
+    ui('بيفتح صفحة تسجيل الدخول…');
+    var go = function () {
+      return auth.signInWithRedirect(p).catch(function () {
+        setRedirectFlag(false);
+        ui('تعذر فتح تسجيل الدخول — اضغط هنا وجرّب تاني', signIn);
+      });
+    };
+    try { auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(go, go); } catch (e) { go(); }
+  }
   function signIn() {
     if (!auth) return;
     var p = new firebase.auth.GoogleAuthProvider();
     p.setCustomParameters({ prompt: 'select_account' });
-    auth.signInWithPopup(p).catch(function () {
-      ui('تعذر الدخول — جرّب تاني', signIn);
-    });
+    /* نافذة جوجل الأول؛ لو المتصفح منعها أو فشلت نروح للتحويل في نفس التاب */
+    auth.signInWithPopup(p).catch(function () { toRedirect(p); });
   }
 
   function cardAuth() {
@@ -421,6 +434,22 @@
         else { stop(); if (u) ui('الحساب ده مش صاحب البرنامج'); }
         cardAuth();
       });
+      try {
+        auth.getRedirectResult().then(function (res) {
+          var was = getRedirectFlag();
+          setRedirectFlag(false);
+          if (res && res.user) {
+            var em2 = String(res.user.email || '').toLowerCase();
+            ui(em2 === ADMIN ? 'تم تسجيل الدخول ✓' : 'الحساب ده مش صاحب البرنامج');
+          } else if (was) {
+            ui('الدخول ما كملش — اضغط هنا وجرّب تاني', signIn);
+          }
+        }).catch(function () {
+          var was = getRedirectFlag();
+          setRedirectFlag(false);
+          if (was) ui('تعذر الدخول — اضغط هنا وجرّب تاني', signIn);
+        });
+      } catch (e) {}
     } catch (e) {}
   }
 
