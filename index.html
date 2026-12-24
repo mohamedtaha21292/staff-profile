@@ -514,11 +514,11 @@ function vioCountTxt(){
 }
 function vioBox(){
  const n=vioTotal(),dm=n?'':' dim',bt=n?'':(vty=='pos'?'مفيش إيجابيات':vty=='both'?'مفيش نتائج':'مفيش مخالفات');
- return `<div class="card"><div class="q" style="margin-top:0">🧾 المخالفات والإيجابيات — طباعة أو كارت</div>
+ return `<div class="card"><div class="q" style="margin-top:0">🧾 المخالفات والإيجابيات — كارت</div>
  <div class="sub" style="margin-bottom:6px">اختار النوع والزميل — بيتمشي على الفترة المختارة فوق (${esc(perLabel())})</div>
  <div class="row" style="margin-bottom:8px;flex-wrap:wrap"><button class="chip ${vty=='neg'?'on':''}" onclick="vty='neg';render()">➖ مخالفات</button><button class="chip ${vty=='pos'?'on':''}" onclick="vty='pos';render()">➕ إيجابيات</button><button class="chip ${vty=='both'?'on':''}" onclick="vty='both';render()">➕➖ الاتنين مع بعض</button></div>
  <select onchange="vwho=this.value;render()"><option value="">كل الزملاء</option>${S.staff.map(s=>`<option value="${esc(String(s.id))}" ${String(vwho)===String(s.id)?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
- <div class="row" style="margin-top:8px"><button class="btn sm${dm}" style="margin:0" onclick="vioPrint()">${n?'🖨️ طباعة':bt}</button><button class="btn sm${dm}" style="margin:0" onclick="vioCardImg()">${n?'📤 كارت واتساب':bt}</button></div>
+ <div class="row" style="margin-top:8px"><button class="btn sm${dm}" style="margin:0" onclick="vioCardImg()">${n?'📤 كارت واتساب':bt}</button></div>
  <div class="sub" style="margin-top:6px">${n?esc(vioCountTxt()):esc(vioNone())}</div></div>`;
 }
 function vioMeta(secs,today){
