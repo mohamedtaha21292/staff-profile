@@ -1615,15 +1615,15 @@ const TMC=[
 {k:'eth',g:'w',t:'🔒 Ethics & Privacy',h:'🔒 الأخلاقيات والخصوصية (Ethics)'},
 {k:'hov',g:'w',t:'🔄 Handover SBAR',h:'🔄 التسليم والاستلام (SBAR)'}];
 TMC.forEach(m=>m.from=[m.k]);
-function grpBoxes(cur,kind,cnt){
+function grpBoxes(cur,kind,cnt,only){
  const sp=t=>{const m=t.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*([\s\S]*)$/u);return m?[m[1],m[2]]:['',t]};
  const bx=(g,t)=>`<div class="gx ${g}"><div class="gh">${t}</div><div class="gp">${TMC.filter(z=>z.g==g).map(z=>{const p=sp(z.t);return`<button class="gc ${cur==z.k?'on':''}" onclick="${kind=='t'?`tmc='${z.k}';tmsub=''`:`gcat='${z.k}';gsub=''`};render()"><span class="gi">${p[0]}</span><span>${p[1]}${cnt&&cnt(z.k)?' ('+cnt(z.k)+')':''}</span></button>`}).join('')}</div></div>`;
- return`<div class="gxs">${bx('r','🤲 الأدعية والأذكار')}${bx('w','💼 العمل (Work)')}</div>`}
+ return`<div class="gxs">${(only||['r','w']).map(g=>bx(g,g=='r'?'🤲 الأدعية والأذكار':'💼 العمل (Work)')).join('')}</div>`}
 function greetBox(){
  const m=TMC.find(z=>z.k==gcat)||TMC[0],c=CT[m.k],subs=c.s.length>1?`<div class="pl2"><button class="chip ${!gsub?'on':''}" onclick="gsub='';render()">الكل</button>${c.s.map(s=>`<button class="chip ${gsub==s.k?'on':''}" onclick="gsub='${s.k}';render()">${esc(s.t)}</button>`).join('')}</div>`:'';
  let it='';c.s.forEach(s=>{if(!gsub||gsub==s.k)s.i.forEach((x,n)=>{it+=itemBtn(m.k+'.'+s.k+'.'+n,x,false,'insC')})});
  const itBox=c.c?'<div class="g2c">'+it+'</div>':it;
- return`<div class="gbox"><div class="bh" style="color:#6d5bd0">🎁 كارت المعايدة والرسائل الجاهزة</div>${grpBoxes(gcat,'p')}<div class="pnl ${m.g}"><div class="bh">${esc(m.t)}</div>${subs}${itBox}</div></div>`}
+ return`<div class="gbox"><div class="bh" style="color:#6d5bd0">🎁 كارت المعايدة والرسائل الجاهزة</div>${grpBoxes(gcat,'p',null,['w'])}<div class="pnl ${m.g}"><div class="bh">${esc(m.t)}</div>${subs}${itBox}</div></div>`}
 function tmSuggest(){const d=tmD();d.seed=(d.seed||0)+1;const base=Math.floor(Date.now()/86400000)+d.seed*5;
  const keys=['mot','dua','cmt','tip','team','qs','sm','comm','adk','time','lead','prob','dev','fun'];
  const k=keys[base%keys.length],all=[];CT[k].s.forEach(s=>s.i.forEach((x,n)=>all.push(k+'.'+s.k+'.'+n)));
@@ -1631,7 +1631,7 @@ function tmSuggest(){const d=tmD();d.seed=(d.seed||0)+1;const base=Math.floor(Da
 function itemById(id){const p=id.split('.'),cat=CT[p[0]];if(!cat)return null;const s=cat.s.find(z=>z.k==p[1]);return s&&s.i[+p[2]]?{c:p[0],s,x:s.i[+p[2]]}:null}
 function itemText(x){return x[0]+(x[1]?'\n📚 '+x[1]+(x[2]?' ('+x[2]+')':''):'')}
 function itemBtn(id,x,on,fn,cmp){const t=x[0]||'';const mm=cmp?t.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*([\s\S]*)$/u):null;const head=mm?`<span style="flex:none">${mm[1]}</span><span style="flex:1">${esc(mm[2])}</span>`:`<div>${on?'✅ ':''}${esc(t)}</div>`;return`<button class="chip gch ${on?'on':''}" ${mm?'style="display:flex;gap:6px;align-items:flex-start;text-align:right"':''} onclick="${fn}('${id}')">${head}${x[1]?`<div class="gs">📚 ${esc(x[1])}${x[2]?' · '+esc(x[2]):''}</div>`:''}${x[3]?`<div class="gs">💡 ${esc(x[3])}</div>`:''}</button>`}
-let gcat='eid',gsub='',tmc='dua',tmsub='';
+let gcat='fun',gsub='',tmc='dua',tmsub='';
 const GC=['eid','dua','sm','adk'];
 function insC(id){const o=itemById(id);if(!o)return;const v=mfree;const tt=itemText(o.x);mln(tt).forEach(l=>mskip.push(l));mfree=(v&&!v.endsWith('\n')?v+'\n':v)+tt+'\n';render();const a=$('mf');if(a){try{a.scrollIntoView({block:'center'})}catch(e){}}}
 function tmD(){if(!S.tmd)S.tmd={ids:[],free:'',wx:false,seed:0};return S.tmd}
@@ -1941,13 +1941,10 @@ function profile(){
  <div class="sub" style="margin:12px 0 4px">🏖️ رصيد الإجازة السنوية (عدد الأيام في السنة)</div><input type="number" inputmode="numeric" min="0" value="${s.lv==null?21:s.lv}" onchange="upS(${qid(s.id)},'lv',this.value)">
  <div class="sub" style="margin-top:6px">استخدم في ${cd.slice(0,4)}: ${usedLv(s.id,cd.slice(0,4))} · المتبقي: ${(s.lv==null?21:s.lv)-usedLv(s.id,cd.slice(0,4))}</div>
  <button class="btn" style="margin-top:14px" onclick="saveProf()">💾 حفظ البيانات</button></div>
- <div class="card"><div class="row" style="align-items:center"><div style="flex:1"><b>🎓 Staff.Training</b><div class="sub">BLS: <span style="color:${blsOf(s).k=='n'?'var(--mut)':blsOf(s).c};${blsOf(s).k=='x'?'font-weight:800':''}">${blsOf(s).t}</span>${s.blsn?' · 📝 '+esc(s.blsn):''}${(s.crs||[]).length?' · '+(s.crs||[]).length+' كورس':''}</div></div><button class="btn sm" style="flex:none;width:auto;padding:9px 14px;margin:0" onclick="openTrain(${qid(s.id)})">فتح</button></div></div>
- <details class="card"><summary class="q" style="margin:0;cursor:pointer">➕ بنود تقييم إضافية (${(s.x||[]).length})</summary><div class="sub" style="margin-bottom:6px">بتظهر في صفحة تقييمه مع الـ17 بند</div>${(s.x||[]).map((t,i)=>`<div class="xr"><span>${esc(t)}</span><button class="btn del" onclick="delX(${i})">🗑️</button></div>`).join('')}<div class="row" style="margin-top:8px"><input id="xn" placeholder="بند جديد"><button class="btn sm" style="flex:none;width:auto;padding:0 16px;margin:0" onclick="addX()">إضافة</button></div></details>
  
  <div class="card"><div class="q" style="margin-top:0">✉️ ملاحظات ورسالة للزميل</div>
  <div class="row"><div><div class="sub" style="margin-bottom:4px">📅 التاريخ</div><input type="date" value="${msgD||D()}" onchange="msgD=this.value"></div><div><div class="sub" style="margin-bottom:4px">🕒 الوقت (اختياري)</div><input type="time" value="${msgT}" onchange="msgT=this.value"></div></div>
  ${un.length?`<button class="chip ${incN?'on':''}" style="margin-top:10px" onclick="incN=!incN;render()">📝 أضف ملاحظاتي غير المبلغة (${un.length})</button>`:''}
- <div class="sub" style="margin:10px 0 4px">👇 اضغط على أي جملة جاهزة من تحت وهتتضاف هنا في الرسالة (مش بتتسجل غير لما تضغط حفظ أو نص أو صورة). تقدر تعدّل أو تمسح منها:</div>
  <textarea id="mf" rows="5" oninput="mfree=this.value;sbar()" placeholder="اكتب هنا...">${esc(mfree)}</textarea>
  <div class="row" style="margin-top:8px"><button class="btn sm gh" style="margin:0" onclick="fmtNote()">✨ تنسيق</button></div>
  <div class="row" style="margin-top:8px;align-items:center"><span class="sub" style="flex:none">النوع:</span><button class="chip ${nty=='neg'?'on':''}" onclick="nty='neg';render()">➖ سلبية</button><button class="chip ${nty=='pos'?'on':''}" onclick="nty='pos';render()">➕ إيجابية</button></div>
