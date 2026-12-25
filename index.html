@@ -423,7 +423,7 @@ let txtCache='',msgT='',nty='neg',selA=new Set(),msgD='',lmon='',rx=[],selP=new 
 function addX(){const v=($('xn').value||'').trim();if(!v)return;const s=S.staff.find(x=>x.id==pf);if(!s)return;(s.x=s.x||[]).push(v);save();if(cur==pf)loadRx(cur);render()}
 function delX(i){const s=S.staff.find(x=>x.id==pf);if(!s||!s.x)return;ask('مسح هذا البند؟',()=>{s.x.splice(i,1);save();if(cur==pf)loadRx(cur);render()})}
 function linesFrom(txt){return txt.split('\n').map(l=>!l.trim()?'#gap':(l.startsWith('•')||l.startsWith('   -'))?l:'#h:'+l)}
-function repImg(){const s=S.staff.find(x=>x.id==rp);if(!s)return;const tx=repText(s,mon).split('\n');mkImg(tx[0].replace('📋 ',''),s,linesFrom(tx.slice(3).join('\n')),[],D(),'',true)}
+function repImg(id){const s=S.staff.find(x=>x.id==(id==null?rp:id));if(!s)return;const tx=repText(s,mon).split('\n');mkImg(tx[0].replace('📋 ',''),s,linesFrom(tx.slice(3).join('\n')),[],D(),'',true)}
 function rr(x,a,b,w,h,r,fill){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();x.fillStyle=fill;x.fill()}
 function LS(t){return '\u202A'+t+'\u202C'}
 async function mkImg(title,s,L,mark,dstr,tstr,sig){
@@ -1878,6 +1878,7 @@ function dash(){
   <details><summary class="sub">📆 تفاصيل الأيام (${c.a.length})</summary>${c.a.map(r=>`<div class="dd">${AR(r.date,{weekday:'short',day:'numeric',month:'short'})} · ${alab(r)}${r.d?' · '+dlab(r):''}</div>`).join('')||'<div class="dd">لا يوجد</div>'}</details>
   <details><summary class="sub">تفاصيل كل البنود</summary>${CR.map((q,i)=>bar(q,c.avg[i]==null?null:c.avg[i]/5*100,c.avg[i]==null?'—':c.avg[i].toFixed(1))).join('')}</details>
   <button class="btn" style="margin-top:10px;padding:11px;font-size:14px" onclick="rp=${qid(s.id)};render();window.scrollTo(0,0)">📄 تقرير الفترة المختارة</button>
+  <button class="btn gh" style="margin-top:8px;padding:11px;font-size:14px" onclick="repImg(${qid(s.id)})">🖼️ كارت التقرير كصورة</button>
   ${c.a.length||c.ev.length?`<button class="btn del2" style="margin:8px 0 0;padding:10px;font-size:13px" onclick="delAll(${qid(s.id)})">🗑️ مسح كل حضور وتقييمات ${esc(s.name)}</button>`:''}</div>`}).join('');
 }
 function repText(s,mn){
