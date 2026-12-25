@@ -423,10 +423,10 @@ let txtCache='',msgT='',nty='neg',selA=new Set(),msgD='',lmon='',rx=[],selP=new 
 function addX(){const v=($('xn').value||'').trim();if(!v)return;const s=S.staff.find(x=>x.id==pf);if(!s)return;(s.x=s.x||[]).push(v);save();if(cur==pf)loadRx(cur);render()}
 function delX(i){const s=S.staff.find(x=>x.id==pf);if(!s||!s.x)return;ask('مسح هذا البند؟',()=>{s.x.splice(i,1);save();if(cur==pf)loadRx(cur);render()})}
 function linesFrom(txt){return txt.split('\n').map(l=>!l.trim()?'#gap':(l.startsWith('•')||l.startsWith('   -'))?l:'#h:'+l)}
-function repImg(){const s=S.staff.find(x=>x.id==rp);if(!s)return;const tx=repText(s,mon).split('\n');mkImg(tx[0].replace('📋 ',''),s,linesFrom(tx.slice(3).join('\n')),[],D())}
+function repImg(){const s=S.staff.find(x=>x.id==rp);if(!s)return;const tx=repText(s,mon).split('\n');mkImg(tx[0].replace('📋 ',''),s,linesFrom(tx.slice(3).join('\n')),[],D(),'',true)}
 function rr(x,a,b,w,h,r,fill){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();x.fillStyle=fill;x.fill()}
 function LS(t){return '\u202A'+t+'\u202C'}
-async function mkImg(title,s,L,mark,dstr,tstr){
+async function mkImg(title,s,L,mark,dstr,tstr,sig){
  try{await Promise.all(['400 26px','700 30px','800 40px'].map(f=>document.fonts.load(f+' Cairo','مستشفى العربي 123')))}catch(e){}
  const W=900,P=50,FF="Cairo,'Segoe UI',Tahoma,system-ui,sans-serif",TEAL='#0f5a5f',MU='#5f7780',TX='#1b2a33';
  const sc=document.createElement('canvas').getContext('2d');sc.direction='rtl';
@@ -443,7 +443,7 @@ async function mkImg(title,s,L,mark,dstr,tstr){
   else add(l,'400 27px '+FF,TX,0,42,6);
  });
  const now=new Date(),isd=now.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),dd=AR(dstr||D(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}),tm=now.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
- const top=170+34+96+16+84+24,body=rows.reduce((t,r)=>t+r.h,0),H=top+body+30+200;
+ const top=170+34+96+16+84+24,body=rows.reduce((t,r)=>t+r.h,0),H=top+body+30+200+(sig?204:0);
  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.direction='rtl';x.textAlign='right';
  x.fillStyle='#fff';x.fillRect(0,0,W,H);
  const g=x.createLinearGradient(0,0,W,170);g.addColorStop(0,'#0a434a');g.addColorStop(1,'#14707a');x.fillStyle=g;x.fillRect(0,0,W,170);
@@ -465,6 +465,16 @@ async function mkImg(title,s,L,mark,dstr,tstr){
   y+=r.h;
  });
  y+=24;x.fillStyle='#d5e3e4';x.fillRect(P,y,W-2*P,2);
+ if(sig){
+  const bw=Math.round((W-2*P-40)/2),ly=y+140;
+  x.strokeStyle='#8fa8ab';x.lineWidth=2;
+  x.beginPath();x.moveTo(W-P-bw,ly);x.lineTo(W-P,ly);x.stroke();
+  x.beginPath();x.moveTo(P,ly);x.lineTo(P+bw,ly);x.stroke();
+  x.fillStyle=MU;x.font='600 24px '+FF;x.textAlign='center';x.direction='rtl';
+  x.fillText('توقيع الممرض',W-P-bw/2,ly+36);
+  x.fillText('توقيع مشرف الوحدة',P+bw/2,ly+36);
+  y=ly+64;x.fillStyle='#d5e3e4';x.fillRect(P,y,W-2*P,2);
+ }
  x.direction='ltr';x.textAlign='center';x.fillStyle=MU;x.font='600 34px '+FF;x.fillText(LS('H.N. Endoscopy'),W/2,y+52);
  x.fillStyle=TEAL;x.font='800 36px '+FF;x.fillText(LS('MR. Mohamed Taha'),W/2,y+102);x.direction='rtl';
  x.fillStyle=MU;x.font='400 21px '+FF;x.fillText('تاريخ ووقت الإصدار: '+isd+' - '+tm,W/2,y+160);
