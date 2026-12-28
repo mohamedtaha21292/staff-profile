@@ -208,7 +208,7 @@ nav button{font-size:12px;padding:10px 0}
  @page{size:A4;margin:12mm}
  html,body{background:#fff!important;color:#000!important}
  body>*:not(#prv){display:none!important}
- #prv{display:flex!important;flex-direction:column;min-height:273mm;box-sizing:border-box;direction:rtl;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#111;font-size:12pt}
+ #prv{display:flex!important;flex-direction:column;min-height:273mm;box-sizing:border-box;direction:rtl;font-family:system-ui,-apple-system,"Segoe UI","Noto Naskh Arabic",Tahoma,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;color:#111;font-size:12pt}
  #prv .pv-h{display:flex;align-items:center;gap:10px;border-bottom:3px solid #0f5a5f;padding-bottom:8px;margin-bottom:10px}
  #prv .pv-h img{width:52px;height:52px;object-fit:contain}
  #prv .pv-h b{font-size:15pt;display:block;line-height:1.35}
@@ -573,7 +573,12 @@ function printMsg(title,body,sid){
  let h='<div class="pv-h">'+(lg?'<img src="'+lg.src+'" alt="">':'')+'<div><b>مستشفى العربي</b><span>وحدة المناظير · Endoscopy Unit</span></div></div>';
  h+='<div class="pv-ttl">'+esc(title||'رسالة')+'</div>';
  h+='<div class="pv-meta">'+esc((st&&st.name?'الزميل: '+st.name+' · ':'')+'تاريخ الطباعة: '+today)+'</div>';
- h+='<div class="pv-sec"><div class="pv-t" style="font-size:12pt;line-height:2;text-align:right;white-space:pre-wrap">'+esc(String(body||''))+'</div></div>';
+ let lines=String(body||'').replace(/\r/g,'').split('\n');
+ let i=0,j=lines.length-1;
+ while(i<=j){const t=lines[i].trim();if(t===''||/^🏥/.test(t)||/^━+$/.test(t)||/^📅/.test(t)||/^👤/.test(t)||/^📌/.test(t)){i++;continue}break}
+ while(j>=i){const t=lines[j].trim();if(t===''||/^━+$/.test(t)||t==='H.N. Endoscopy'||t==='MR. Mohamed Taha'){j--;continue}break}
+ const pbody=lines.slice(i,j+1).map(l=>l.replace(/^\s*▫️\s*/,'')).join('\n').trim();
+ h+='<div class="pv-sec"><div class="pv-t" style="font-size:12pt;line-height:2;text-align:right;white-space:pre-wrap">'+esc(pbody)+'</div></div>';
  h+='<div class="pv-end"><div class="pv-sign"><div><div class="pv-line"></div><b>توقيع الممرض</b></div><div><div class="pv-line"></div><b>مشرف الوحدة</b></div></div>';
  h+='<div class="pv-f"><b>تصميم وتطوير م. محمد طه</b>'+esc(today)+' · '+esc(tm)+'</div></div>';
  const d0=document.createElement('div');d0.id='prv';d0.innerHTML=h;document.body.appendChild(d0);
@@ -2286,9 +2291,9 @@ function QBu(x){return 'quran/'+x[2]+'.mp3'}
 window.APP_SYNC={"col":"qwwz3rm8vznncehsis","doc":"main","keys":["endo_sys_v4"],"admin":"mohamedtaha21292@gmail.com","fb":{"apiKey":"AIzaSyAb68KhHL0AaAPY4fGfoqEsBQtH8gg9lHI","authDomain":"endoscopy-booking-b0297.firebaseapp.com","projectId":"endoscopy-booking-b0297","appId":"1:996959193080:web:c274a25f1599c63db8f80d"}};
 </script>
 <script src="sync-auth.js?v=20261224d"></script>
-<script>/* build 20261228a: never leave ?v= in the address bar. A cache-busted load is used once to fetch a new build, then the clean URL is restored immediately. */
+<script>/* build 20261228b: never leave ?v= in the address bar. A cache-busted load is used once to fetch a new build, then the clean URL is restored immediately. */
 (function(){try{
-  var VER='20261228a';
+  var VER='20261228b';
   var busted=/[?&]v=/.test(location.search);
   if(busted){try{history.replaceState(null,'',location.pathname+(location.hash||''))}catch(e){}}
   if(localStorage.getItem('app.ver')===VER)return;
