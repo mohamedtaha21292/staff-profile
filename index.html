@@ -540,17 +540,34 @@ function vioBar(){
  if(!el){el=document.createElement('div');el.id='vbar';document.body.appendChild(el)}
  document.body.style.paddingBottom='70px';
  el.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:70;background:#0f5a5f;color:#fff;padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:center;box-shadow:0 -4px 16px rgba(0,0,0,.28);direction:rtl';
- el.innerHTML=`<b style="font-size:14px">${n} رسالة محددة</b><button class="btn" style="margin:0;padding:9px 14px;font-size:13px;background:#fff;color:#0f5a5f;border-color:#fff" onclick="vioCardsSel()">🖼️ كارت لكل رسالة</button><button class="btn gh" style="margin:0;padding:9px 12px;font-size:13px;color:#fff;border-color:rgba(255,255,255,.6)" onclick="vioPickNone()">إلغاء</button>`;
+ el.innerHTML=`<b style="font-size:14px">${n} محدد</b><button class="btn" style="margin:0;padding:9px 14px;font-size:13px;background:#fff;color:#0f5a5f;border-color:#fff" onclick="vioCardsSel()">🖼️ كارت للمحدد</button><button class="btn gh" style="margin:0;padding:9px 12px;font-size:13px;color:#fff;border-color:rgba(255,255,255,.6)" onclick="vioPickNone()">إلغاء</button>`;
 }
 
 function vioPickNone(){vioSel.clear();render()}
 function vioCardsSel(){
- const items=(S.notes||[]).filter(n=>vioSel.has(String(n.id)));
- if(!items.length)return tell('حدد رسالة واحدة على الأقل الأول');
- const gal=items.map(n=>({id:n.id,txt:String(n.text||'').replace(/\n/g,' — '),ttl:'ملاحظة من إدارة قسم المناظير',pos:n.ty=='pos',date:n.date,sid:n.sid}));
+ const keys=[...vioSel];if(!keys.length)return tell('حدد واحدة على الأقل الأول');
+ const gal=[];
+ keys.forEach(k=>{
+  if(String(k).startsWith('r:')){
+   const p2=String(k).split(':'),sid=p2[1],d=p2.slice(2).join(':');
+   const st=S.staff.find(x=>String(x.id)===String(sid));if(!st)return;
+   const a=rec(sid,d),e=evr(sid,d),nts=S.notes.filter(n=>String(n.sid)===String(sid)&&n.date==d);
+   const L=['#h:الحضور والانصراف'];
+   if(a){L.push('• الحضور: '+alab(a));if(a.d)L.push('• الانصراف: '+dlab(a))}else L.push('• بدون تسجيل حضور');
+   if(e&&e.r.length>=17)L.push('• التقييم: '+mean(e.r.filter(v=>v>0)).toFixed(1)+' / 5');
+   if(nts.length){L.push('#gap','#h:الملاحظات');nts.forEach(n=>L.push('• '+String(n.text||'').replace(/\n/g,' — ')))}
+   gal.push({key:k,sid:st.id,date:d,lines:L,ttl:'سجل الملاحظات',txt:L.map(x=>x=='#gap'?'':x.startsWith('#h:')?x.slice(3):x).join('\n').trim()});
+  }else{
+   const n=(S.notes||[]).find(x=>String(x.id)===String(k));if(!n)return;
+   const body=String(n.text||'').replace(/\n/g,' — '),h=n.ty=='pos'?'ملاحظة إيجابية':'ملاحظة';
+   gal.push({key:k,sid:n.sid,date:n.date,lines:['#h:'+h,'• '+body],ttl:'ملاحظة من إدارة قسم المناظير',txt:h+'\n• '+body});
+  }
+ });
+ if(!gal.length)return tell('حدد واحدة على الأقل الأول');
  (async()=>{
   for(let i=0;i<gal.length;i++){const g=gal[i],st=S.staff.find(x=>String(x.id)===String(g.sid));if(!st){gal[i].url='';continue}
-   await mkImg('ملاحظة من إدارة قسم المناظير',st,['#h:'+(g.pos?'ملاحظة إيجابية':'ملاحظة'),'• '+g.txt],[g.id],g.date,'',true,true);
+   const mark=String(g.key).startsWith('r:')?[]:[g.key];
+   await mkImg(g.ttl,st,g.lines,mark,g.date,'',true,true);
    gal[i].url=imgUrl;
   }
   window.__gal=gal;
@@ -1969,7 +1986,7 @@ function log(){
   return`<div class="card"><div class="dh">${AR(d,{weekday:'long',day:'numeric',month:'long'})}</div>${ids.map(id=>{
    const s=S.staff.find(x=>x.id==id);if(!s)return'';const a=rec(id,d),e=evr(id,d),nts=S.notes.filter(n=>n.sid==id&&n.date==d),has=!!(a||e);
    const wN=nts.filter(n=>isLongNote(n.text)),sN=nts.filter(n=>!isLongNote(n.text));
-   return`<div class="lr" onclick="${has?`goto('${d}',${id})`:`openP(${id})`}">${av(s)}<div style="flex:1"><b>${esc(s.name)}</b><div class="bd">${a?`<span class="b ${a.a}">${alab(a)}</span>${a.d?`<span class="b ${a.d=='ok'?'ok':'perm'}">${dlab(a)}</span>`:''}`:(nts.length?'':'<span class="b n">بدون حضور</span>')}</div>${sN.map(n=>logNote(n)).join('')}</div>${has?`<b>${e&&e.r.length>=17?mean(e.r.filter(v=>v>0)).toFixed(1)+'/5':'—'}</b><button class="btn del" onclick="event.stopPropagation();askDel('${d}',${id})">🗑️</button>`:''}</div>`+wN.map(n=>logNote(n,1)).join('')
+   return`<div class="lr" onclick="${has?`goto('${d}',${id})`:`openP(${id})`}">${av(s)}<div style="flex:1"><b>${esc(s.name)}</b><div class="bd">${a?`<span class="b ${a.a}">${alab(a)}</span>${a.d?`<span class="b ${a.d=='ok'?'ok':'perm'}">${dlab(a)}</span>`:''}`:(nts.length?'':'<span class="b n">بدون حضور</span>')}</div>${sN.map(n=>logNote(n)).join('')}</div>${has?`<b>${e&&e.r.length>=17?mean(e.r.filter(v=>v>0)).toFixed(1)+'/5':'—'}</b><label class="lnd" title="تحديد السجل للكارت" style="cursor:pointer;display:flex;align-items:center;justify-content:center" onclick="event.stopPropagation()"><input type="checkbox" class="vpck" style="width:17px;height:17px;accent-color:#0f5a5f;margin:0" ${vioSel.has('r:'+id+':'+d)?'checked':''} onchange="vioPick('r:'+${qid(id)}+':${d}',this.checked)"></label><button class="btn del" onclick="event.stopPropagation();askDel('${d}',${id})">🗑️</button>`:''}</div>`+wN.map(n=>logNote(n,1)).join('')
   }).join('')}</div>`}).join('');
 }
 const ROLES=['تمريض','مساعد تمريض','فني','إداري'];
@@ -2324,9 +2341,9 @@ function QBu(x){return 'quran/'+x[2]+'.mp3'}
 window.APP_SYNC={"col":"qwwz3rm8vznncehsis","doc":"main","keys":["endo_sys_v4"],"admin":"mohamedtaha21292@gmail.com","fb":{"apiKey":"AIzaSyAb68KhHL0AaAPY4fGfoqEsBQtH8gg9lHI","authDomain":"endoscopy-booking-b0297.firebaseapp.com","projectId":"endoscopy-booking-b0297","appId":"1:996959193080:web:c274a25f1599c63db8f80d"}};
 </script>
 <script src="sync-auth.js?v=20261224d"></script>
-<script>/* build 20261228e: never leave ?v= in the address bar. A cache-busted load is used once to fetch a new build, then the clean URL is restored immediately. */
+<script>/* build 20261228f: never leave ?v= in the address bar. A cache-busted load is used once to fetch a new build, then the clean URL is restored immediately. */
 (function(){try{
-  var VER='20261228e';
+  var VER='20261228f';
   var busted=/[?&]v=/.test(location.search);
   if(busted){try{history.replaceState(null,'',location.pathname+(location.hash||''))}catch(e){}}
   if(localStorage.getItem('app.ver')===VER)return;
