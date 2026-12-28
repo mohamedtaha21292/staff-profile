@@ -565,6 +565,20 @@ function vioPrint(){
  const d0=document.createElement('div');d0.id='prv';d0.innerHTML=h;document.body.appendChild(d0);
  setTimeout(()=>{try{window.print()}catch(e){}},80);
 }
+function printMsg(title,body,sid){
+ const old=document.getElementById('prv');if(old)old.remove();
+ const st=S.staff.find(x=>String(x.id)===String(sid))||{};
+ const lg=document.querySelector('.lg img');
+ const now=new Date(),today=AR(D(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}),tm=now.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+ let h='<div class="pv-h">'+(lg?'<img src="'+lg.src+'" alt="">':'')+'<div><b>مستشفى العربي</b><span>وحدة المناظير · Endoscopy Unit</span></div></div>';
+ h+='<div class="pv-ttl">'+esc(title||'رسالة')+'</div>';
+ h+='<div class="pv-meta">'+esc((st&&st.name?'الزميل: '+st.name+' · ':'')+'تاريخ الطباعة: '+today)+'</div>';
+ h+='<div class="pv-sec"><div class="pv-t" style="font-size:12pt;line-height:2;text-align:right;white-space:pre-wrap">'+esc(String(body||''))+'</div></div>';
+ h+='<div class="pv-end"><div class="pv-sign"><div><div class="pv-line"></div><b>توقيع الممرض</b></div><div><div class="pv-line"></div><b>مشرف الوحدة</b></div></div>';
+ h+='<div class="pv-f"><b>تصميم وتطوير م. محمد طه</b>'+esc(today)+' · '+esc(tm)+'</div></div>';
+ const d0=document.createElement('div');d0.id='prv';d0.innerHTML=h;document.body.appendChild(d0);
+ setTimeout(()=>{try{window.print()}catch(e){}},80);
+}
 async function vioCardImg(){
  const secs=vioTypes().map(t=>({t:t,gs:vioGroups(t)})).filter(o=>o.gs.length);
  if(!secs.length)return tell(vioNone());
@@ -808,8 +822,8 @@ function buildL(){
   if(!ids.includes(nn.id))ids.push(nn.id)};
  const gg=mgrp(mn.filter(l=>!mskip.includes(l)));Object.keys(gg).forEach(t=>rcd(gg[t],t));rcd(mn.filter(l=>mskip.includes(l)),'msg');save();
  return{s,L,ids}}
-function makeMsg(){const b=buildL();if(!b)return;mkImg('رسالة من إدارة قسم المناظير',b.s,b.L,b.ids,msgD||D(),msgT)}
-function makeTxt(){const b=buildL();if(!b)return;showTxt(b.s,msgText('رسالة من إدارة قسم المناظير',b.s,b.L,msgD||D(),msgT),b.ids)}
+function makeMsg(){const b=buildL();if(!b)return;mkImg('رسالة من إدارة قسم المناظير',b.s,b.L,b.ids,msgD||D(),msgT,true)}
+function makeTxt(){const b=buildL();if(!b)return;showTxt(b.s,msgText('رسالة من إدارة قسم المناظير',b.s,b.L,msgD||D(),msgT),b.ids,'رسالة من إدارة قسم المناظير')}
 function addNote(){const ml=mman();if(!ml.length){mclr();return false}const gg=mgrp(ml);Object.keys(gg).forEach(t=>S.notes.push({id:nid(),sid:pf,date:msgD||D(),text:gg[t].join('\n'),sent:false,ty:t}));mclr();return true}
 
 /* ====== زرار «✨ تنسيق» — محلي بالكامل (بدون إنترنت) ====== */
@@ -1134,11 +1148,12 @@ function fmtNote(){
 function saveNote(){const s=S.staff.find(x=>x.id==pf);if(!s)return;const txt=mman().join('\n');if(!txt)return tell('اكتب الملاحظة الأول أو اختار جملة جاهزة');
  const gg=mgrp(mman());Object.keys(gg).forEach(t=>S.notes.push({id:nid(),sid:pf,date:msgD||D(),text:gg[t].join('\n'),sent:false,ty:t}));mclr();save();render();tell('تم حفظ الملاحظة ✓ (بتأثر على تقييم الشهر)')}
 function togTy(id){const n=S.notes.find(x=>x.id==id);if(!n)return;n.ty=n.ty=='pos'?'neg':'pos';save();render()}
-function noteImg(id){const n=S.notes.find(x=>x.id==id),s=S.staff.find(x=>x.id==pf);if(!n||!s)return;mkImg('ملاحظة من إدارة قسم المناظير',s,['#h:'+(n.ty=='pos'?'ملاحظة إيجابية':'ملاحظة'),'• '+n.text.replace(/\n/g,' — ')],[n.id],n.date,'')}
-function noteTxt(id){const n=S.notes.find(x=>x.id==id),s=S.staff.find(x=>x.id==pf);if(!n||!s)return;showTxt(s,msgText('ملاحظة من إدارة قسم المناظير',s,['#h:'+(n.ty=='pos'?'ملاحظة إيجابية':'ملاحظة'),'• '+n.text.replace(/\n/g,' — ')],n.date,''),[n.id])}
-function showTxt(s,txt,mark){imgMark=mark||[];imgSid=s.id;txtCache=txt;
+function noteImg(id){const n=S.notes.find(x=>x.id==id),s=S.staff.find(x=>x.id==pf);if(!n||!s)return;mkImg('ملاحظة من إدارة قسم المناظير',s,['#h:'+(n.ty=='pos'?'ملاحظة إيجابية':'ملاحظة'),'• '+n.text.replace(/\n/g,' — ')],[n.id],n.date,'',true)}
+function noteTxt(id){const n=S.notes.find(x=>x.id==id),s=S.staff.find(x=>x.id==pf);if(!n||!s)return;showTxt(s,msgText('ملاحظة من إدارة قسم المناظير',s,['#h:'+(n.ty=='pos'?'ملاحظة إيجابية':'ملاحظة'),'• '+n.text.replace(/\n/g,' — ')],n.date,''),[n.id],'ملاحظة من إدارة قسم المناظير')}
+function showTxt(s,txt,mark,ttl){imgMark=mark||[];imgSid=s.id;txtCache=txt;window.__pt=ttl||'رسالة';
  $('im').innerHTML=`<div class="imb"><div class="sub" style="margin-bottom:6px;text-align:center">معاينة الرسالة</div><div class="nt card" style="line-height:1.9;margin:0">${esc(txt)}</div>
  <a class="wa" style="margin-top:10px" target="_blank" rel="noopener" href="https://wa.me/${waNum(s.phone)}?text=${encodeURIComponent(txt)}">📲 إرسال على واتساب</a>
+ <button class="btn gh" style="margin-top:8px" onclick="printMsg(window.__pt,txtCache,imgSid)">🖨️ طباعة الرسالة</button>
  <button class="btn gh" style="margin-top:8px" onclick="cpTxt()">📋 نسخ النص</button>
  ${imgMark.length?'<button class="btn gh" style="margin-top:8px" onclick="doneImg()">✓ تم إبلاغه (علّم الملاحظات)</button>':''}
  <button class="btn gh" style="margin-top:8px" onclick="closeImg()">إغلاق</button></div>`;$('im').style.display='block';$('im').scrollTop=0}
@@ -1677,6 +1692,7 @@ function tmShareTxt(){
  const t=tmCompile();txtCache=t;
  $('im').innerHTML=`<div class="imb"><div class="sub" style="margin-bottom:6px;text-align:center">معاينة رسالة الفريق</div><div class="nt card" style="line-height:1.9;margin:0">${esc(t)}</div>
  <a class="wa" style="margin-top:10px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}">📲 Share على واتساب (اختار الجروب)</a>
+ <button class="btn gh" style="margin-top:8px" onclick="printMsg('رسالة الفريق',t,0)">🖨️ طباعة الرسالة</button>
  <button class="btn" style="margin-top:8px" onclick="tmNative()">📤 مشاركة بخيارات الموبايل</button>
  <button class="btn gh" style="margin-top:8px" onclick="cpTxt()">📋 نسخ النص</button>
  <button class="btn gh" style="margin-top:8px" onclick="closeImg()">إغلاق</button></div>`;$('im').style.display='block';$('im').scrollTop=0}
@@ -2270,9 +2286,9 @@ function QBu(x){return 'quran/'+x[2]+'.mp3'}
 window.APP_SYNC={"col":"qwwz3rm8vznncehsis","doc":"main","keys":["endo_sys_v4"],"admin":"mohamedtaha21292@gmail.com","fb":{"apiKey":"AIzaSyAb68KhHL0AaAPY4fGfoqEsBQtH8gg9lHI","authDomain":"endoscopy-booking-b0297.firebaseapp.com","projectId":"endoscopy-booking-b0297","appId":"1:996959193080:web:c274a25f1599c63db8f80d"}};
 </script>
 <script src="sync-auth.js?v=20261224d"></script>
-<script>/* build 20261223a: never leave ?v= in the address bar. A cache-busted load is used once to fetch a new build, then the clean URL is restored immediately. */
+<script>/* build 20261228a: never leave ?v= in the address bar. A cache-busted load is used once to fetch a new build, then the clean URL is restored immediately. */
 (function(){try{
-  var VER='20261223a';
+  var VER='20261228a';
   var busted=/[?&]v=/.test(location.search);
   if(busted){try{history.replaceState(null,'',location.pathname+(location.hash||''))}catch(e){}}
   if(localStorage.getItem('app.ver')===VER)return;
