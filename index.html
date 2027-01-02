@@ -409,8 +409,8 @@ function loadRx(id){const r=evr(id,cd),s0=S.staff.find(x=>x.id==id)||{};rx=(s0.x
 function pick(id){cur=id;const r=evr(id,cd);rt=Array.from({length:N},(_,i)=>(r&&r.r[i])||0);loadRx(id);render();window.scrollTo(0,0)}
 function setDate(v){if(!v)return;cd=v;if(cur)pick(cur);else render()}
 function allBtn(){const miss=S.staff.filter(s=>!rec(s.id,cd)).length;
- return miss?`<button class="btn" style="margin:2px 0 12px" onclick="allOk()">✅ الكل حضر وانصرف في الموعد <span style="opacity:.85;font-weight:400">(${miss} لم يُسجل)</span></button>`:'<div class="sub" style="margin:2px 4px 12px">✓ تم تسجيل كل الزملاء في هذا اليوم</div>'}
-function allOk(){let n=0;S.staff.forEach(s=>{if(!rec(s.id,cd)){S.att.push({sid:s.id,date:cd,a:'ok',d:'ok'});n++}});save();msg='تم تسجيل '+n+' زميل في الموعد ✓';render();setTimeout(()=>{msg='';render()},2000)}
+ return miss?`<button class="btn" style="margin:2px 0 12px" onclick="allOk()">✅ الكل حضر في الموعد <span style="opacity:.85;font-weight:400">(${miss} لم يُسجل)</span></button>`:'<div class="sub" style="margin:2px 4px 12px">✓ تم تسجيل كل الزملاء في هذا اليوم</div>'}
+function allOk(){let n=0;S.staff.forEach(s=>{if(!rec(s.id,cd)){S.att.push({sid:s.id,date:cd,a:'ok',d:''});n++}});save();msg='تم تسجيل '+n+' زميل في الموعد ✓';render();setTimeout(()=>{msg='';render()},2000)}
 function hintD(){const c=S.att.filter(r=>r.date==cd&&(r.a=='ok'||r.a=='late')).length;return`<div class="sub" style="margin:2px 4px 10px;line-height:1.9">👆 اختار <b>الموجودين في الشيفت</b> (ضغطة على الاسم) وبعدها اضغط <b>أوك</b> فيتسجلوا في موعدهم ✓<br>اللي مش محدد = مش في الشيفت · ⚙️ لو متأخر أو إجازة أو للتقييم<br><b style="color:var(--pri)">${c} موجود اليوم من ${S.staff.length}</b> <button class="mini" style="margin-right:8px;padding:4px 12px" onclick="selAll()">تحديد الكل</button></div>`}
 function tapT(id){const r=rec(id,cd);
  if(!r){const k=String(id);if(selA.has(k))selA.delete(k);else selA.add(k);render();return}
@@ -419,7 +419,7 @@ function tapT(id){const r=rec(id,cd);
 function selAll(){S.staff.forEach(s=>{if(!rec(s.id,cd))selA.add(String(s.id))});render()}
 function okBar(){const n=selA.size;return n?`<div style="height:90px"></div><div class="ob"><button class="btn" onclick="okSel()">✅ أوك — في موعدهم (${n})</button><button class="btn" style="flex:none;width:auto;padding:14px;background:var(--warn)" onclick="lateSel()">⏰ متأخر</button><button class="mini" onclick="selA=new Set();render()">مسح</button></div>`:''}
 function lateSel(){let n=0;selA.forEach(k=>{const st=S.staff.find(x=>String(x.id)===String(k));if(!st)return;if(!rec(st.id,cd)){S.att.push({sid:st.id,date:cd,a:'late',d:'',lm:0});n++}});selA=new Set();save();msg='تم تسجيل '+n+' متأخر ✓ — الدقايق من ⚙️ على اسمه';render();setTimeout(()=>{msg='';render()},2400)}
-function okSel(){let n=0;selA.forEach(k=>{const st=S.staff.find(x=>String(x.id)===String(k));if(!st)return;if(!rec(st.id,cd)){S.att.push({sid:st.id,date:cd,a:'ok',d:'ok'});n++}});selA=new Set();save();msg='تم تسجيل '+n+' في موعدهم ✓';render();setTimeout(()=>{msg='';render()},1800)}
+function okSel(){let n=0;selA.forEach(k=>{const st=S.staff.find(x=>String(x.id)===String(k));if(!st)return;if(!rec(st.id,cd)){S.att.push({sid:st.id,date:cd,a:'ok',d:''});n++}});selA=new Set();save();msg='تم تسجيل '+n+' في موعدهم ✓';render();setTimeout(()=>{msg='';render()},1800)}
 let txtCache='',msgT='',nty='neg',selA=new Set(),msgD='',lmon='',rx=[],selP=new Set(),mfree='',mrec=[],mskip=[],mtype={},incN=false,ptEd=false,imgUrl='',imgMark=[],imgSid=null;
 function addX(){const v=($('xn').value||'').trim();if(!v)return;const s=S.staff.find(x=>x.id==pf);if(!s)return;(s.x=s.x||[]).push(v);save();if(cur==pf)loadRx(cur);render()}
 function delX(i){const s=S.staff.find(x=>x.id==pf);if(!s||!s.x)return;ask('مسح هذا البند؟',()=>{s.x.splice(i,1);save();if(cur==pf)loadRx(cur);render()})}
