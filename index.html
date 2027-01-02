@@ -411,7 +411,7 @@ function setDate(v){if(!v)return;cd=v;if(cur)pick(cur);else render()}
 function allBtn(){const miss=S.staff.filter(s=>!rec(s.id,cd)).length;
  return miss?`<button class="btn" style="margin:2px 0 12px" onclick="allOk()">✅ الكل حضر وانصرف في الموعد <span style="opacity:.85;font-weight:400">(${miss} لم يُسجل)</span></button>`:'<div class="sub" style="margin:2px 4px 12px">✓ تم تسجيل كل الزملاء في هذا اليوم</div>'}
 function allOk(){let n=0;S.staff.forEach(s=>{if(!rec(s.id,cd)){S.att.push({sid:s.id,date:cd,a:'ok',d:'ok'});n++}});save();msg='تم تسجيل '+n+' زميل في الموعد ✓';render();setTimeout(()=>{msg='';render()},2000)}
-function hintD(){const c=S.att.filter(r=>r.date==cd&&(r.a=='ok'||r.a=='late')).length;return`<div class="sub" style="margin:2px 4px 10px;line-height:1.9">👆 اختار <b>الموجودين في الشيفت</b> (ضغطة على الاسم) وبعدها اضغط <b>أوك</b> فيتسجلوا في موعدهم ✓<br>اللي مش محدد = مش في الشيفت · ⚙️ لو متأخر أو انصراف ع إذن أو إجازة أو للتقييم<br><b style="color:var(--pri)">${c} موجود اليوم من ${S.staff.length}</b> <button class="mini" style="margin-right:8px;padding:4px 12px" onclick="selAll()">تحديد الكل</button></div>`}
+function hintD(){const c=S.att.filter(r=>r.date==cd&&(r.a=='ok'||r.a=='late')).length;return`<div class="sub" style="margin:2px 4px 10px;line-height:1.9">👆 اختار <b>الموجودين في الشيفت</b> (ضغطة على الاسم) وبعدها اضغط <b>أوك</b> فيتسجلوا في موعدهم ✓<br>اللي مش محدد = مش في الشيفت · ⚙️ لو متأخر أو إجازة أو للتقييم<br><b style="color:var(--pri)">${c} موجود اليوم من ${S.staff.length}</b> <button class="mini" style="margin-right:8px;padding:4px 12px" onclick="selAll()">تحديد الكل</button></div>`}
 function tapT(id){const r=rec(id,cd);
  if(!r){const k=String(id);if(selA.has(k))selA.delete(k);else selA.add(k);render();return}
  if(r.a=='ok'&&r.d!='early'){S.att=S.att.filter(x=>x!==r);save();render();ack('تم إلغاء تسجيل الحضور');return}
@@ -1224,7 +1224,7 @@ function saveAtt(){const r=rec(cur,cd),s=S.staff.find(x=>x.id==cur)||{};
  if(!r)return tell('اختار حضور الزميل الأول: في الموعد / متأخر / غائب / إجازة');
  save();render();
  if(!saveOK)return ack('');
- tell('✓ تم تسجيل '+s.name+' — '+alab(r)+(r.d?' · '+dlab(r):'')+((r.d=='early'&&!r.et)?'\n(ما حددتش ساعة الانصراف)':''))}
+ tell('✓ تم تسجيل '+s.name+' — '+alab(r))}
 const CT0={
 adk:{t:'🌅 الأذكار اليومية',e:'Daily Adhkar',s:[
 {k:'sm',t:'الصباح والمساء',i:[
@@ -1842,7 +1842,7 @@ function back(){cur=null;render()}
 function day(){
  if(!S.staff.length)return'<div class="card empty">ابدأ بإضافة الزملاء من تبويب «الزملاء»</div>';
  const dc=`<div class="card" style="padding:10px 12px"><div style="display:flex;gap:8px;align-items:center"><span style="font-weight:700;white-space:nowrap">📅 التاريخ</span><input type="date" value="${cd}" onchange="selA=new Set();setDate(this.value)" style="flex:1;min-width:0;margin:0"></div><div class="chips" style="margin:8px 0 0"><button class="chip ${cd==D()?'on':''}" onclick="selA=new Set();setDate(D())">اليوم</button><button class="chip ${cd==ago(1)?'on':''}" onclick="selA=new Set();setDate(ago(1))">أمس</button>${cd!=D()?`<span class="sub" style="align-self:center">${AR(cd,{weekday:'long',day:'numeric',month:'long'})}</span>`:''}</div></div>`;
- if(!cur)return`${msg?`<div class="msg">${msg}</div>`:''}`+quranBanner()+tmBanner()+trainBanner()+hintD()+'<div class="tg">'+S.staff.map(s=>{
+ if(!cur)return`${msg?`<div class="msg">${msg}</div>`:''}`+quranBanner()+trainBanner()+hintD()+'<div class="tg">'+S.staff.map(s=>{
   const r=rec(s.id,cd),e=evr(s.id,cd);
   return`<div class="tile${r?'':' off'}${selA.has(String(s.id))?' sel':''}" style="--c:${PAL[(Number(s.id)||0)%6]}" onclick="tapT(${qid(s.id)})"><button class="gear" onclick="event.stopPropagation();pick(${qid(s.id)})">⚙️</button>${r&&(r.a=='ok'||r.a=='late')?'<span class="ck">✓</span>':(selA.has(String(s.id))?'<span class="ck sk">☑</span>':'')}<span class="ti">${ini(s)}</span><b>${esc(s.name)}</b><div class="tr">${esc(s.role||'')}${s.sap?' · '+esc(s.sap):''}</div><div class="bd">${r?`<span class="b ${r.a}">${alab(r)}</span>${r.d?`<span class="b ${r.d=='ok'?'ok':'perm'}">${dlab(r)}</span>`:''}`:(selA.has(String(s.id))?'<span class="b ok">محدد ✓</span>':'')}${e?'<span class="b ok">تقييم ✓</span>':''}</div></div>`})
 .join('')+'</div>'+okBar();
@@ -1860,10 +1860,8 @@ function day(){
  <div class="card"><div class="q" style="margin-top:0">الحضور (الموعد 8:30)</div>${seg('a',[['ok','في الموعد'],['late','متأخر'],['abs','غائب'],['leave','إجازة']])}
  ${r&&r.a=='late'?`<div class="q">مدة التأخير بالدقايق</div><div class="chips">${[10,15,30,45,60].map(m=>`<button class="chip ${r.lm==m?'on':''}" onclick="setLM(${m})">${m}</button>`).join('')}</div><input type="number" inputmode="numeric" min="0" placeholder="أو اكتب عدد الدقايق" value="${r.lm||''}" onchange="setLM(this.value)" style="margin-top:8px">`:''}
  ${r&&r.a=='leave'?`<div class="q">نوع الإجازة</div><div class="chips">${Object.keys(LT).map(k=>`<button class="chip ${r.lt==k?'on':''}" onclick="setLT('${k}')">${LT[k]}</button>`).join('')}</div><div class="sub" style="margin-top:8px">بيتخصم اليوم ده من رصيد الإجازات فوق</div>`:''}
- ${!r||(r.a!='abs'&&r.a!='leave')?`<div class="q">الانصراف (الموعد 5:00)</div>${seg('d',[['ok','في الموعد'],['early','انصراف ع إذن']])}`:''}
- ${r&&r.d=='early'?`<div class="q">ساعة الانصراف (حسب الإذن)</div><input type="time" value="${r.et||''}" onchange="setET(this.value)">`:''}
- ${r?`<div class="okc" style="margin-top:10px;font-size:14px;font-weight:700">✓ مسجّل: ${alab(r)}${r.d?' · '+dlab(r):''}</div>`:`<div class="late" style="margin-top:10px;font-size:14px;font-weight:700">⚠️ لسه ما اتسجلش حضور في اليوم ده</div>`}
- <button class="btn sm" style="margin:10px 0 0" onclick="saveAtt()">💾 حفظ الحضور والانصراف</button></div>
+ ${r?`<div class="okc" style="margin-top:10px;font-size:14px;font-weight:700">✓ مسجّل: ${alab(r)}</div>`:`<div class="late" style="margin-top:10px;font-size:14px;font-weight:700">⚠️ لسه ما اتسجلش حضور في اليوم ده</div>`}
+ <button class="btn sm" style="margin:10px 0 0" onclick="saveAtt()">💾 حفظ الحضور</button></div>
  <div class="card"><div class="row"><button class="btn sm" onclick="allR(5)">⭐ الكل ممتاز</button><button class="btn sm gh" onclick="allR(0)">مسح الاختيار</button></div><div class="sub">تم تقييم ${rt.filter(x=>x).length+rx.filter(x=>x).length} من ${N+XL.length} · عدّل بس البنود اللي مش ممتازة</div>
  <div class="${dirty?'late':'okc'}" style="font-size:13px;font-weight:700;margin-top:4px">${dirty?'⚠️ لسه ما اتحفظش — اضغط «حفظ التقييم» تحت':'✓ التقييم محفوظ'}</div>
  ${GR.map(g=>`<div class="g2">${g[0]}</div>`+CR.slice(g[1],g[2]).map((c,k)=>{const i=g[1]+k;return`<div class="q">${c}</div>${HN[i]?`<div class="sub" style="margin:-2px 0 4px;font-size:12px">${HN[i]}</div>`:''}<div class="stars">${[1,2,3,4,5].map(n=>`<button class="${rt[i]==n?'on':''}" onclick="rate(${i},${n})">${n}</button>`).join('')}</div>`}).join('')).join('')}
