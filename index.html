@@ -411,7 +411,7 @@ function setDate(v){if(!v)return;cd=v;if(cur)pick(cur);else render()}
 function allBtn(){const miss=S.staff.filter(s=>!rec(s.id,cd)).length;
  return miss?`<button class="btn" style="margin:2px 0 12px" onclick="allOk()">✅ الكل حضر في الموعد <span style="opacity:.85;font-weight:400">(${miss} لم يُسجل)</span></button>`:'<div class="sub" style="margin:2px 4px 12px">✓ تم تسجيل كل الزملاء في هذا اليوم</div>'}
 function allOk(){let n=0;S.staff.forEach(s=>{if(!rec(s.id,cd)){S.att.push({sid:s.id,date:cd,a:'ok',d:''});n++}});save();msg='تم تسجيل '+n+' زميل في الموعد ✓';render();setTimeout(()=>{msg='';render()},2000)}
-function hintD(){const c=S.att.filter(r=>r.date==cd&&(r.a=='ok'||r.a=='late')).length;return`<div class="sub" style="margin:2px 4px 10px;line-height:1.9">👆 اختار <b>الموجودين في الشيفت</b> (ضغطة على الاسم) وبعدها اضغط <b>أوك</b> فيتسجلوا في موعدهم ✓<br>اللي مش محدد = مش في الشيفت · ⚙️ لو متأخر أو إجازة أو للتقييم<br><b style="color:var(--pri)">${c} موجود اليوم من ${S.staff.length}</b> <button class="mini" style="margin-right:8px;padding:4px 12px" onclick="selAll()">تحديد الكل</button></div>`}
+function hintD(){const c=S.att.filter(r=>r.date==cd&&(r.a=='ok'||r.a=='late')).length;return`<div class="sub" style="margin:2px 4px 10px;line-height:1.9"><b style="color:var(--pri)">${c} موجود اليوم من ${S.staff.length}</b> <button class="mini" style="margin-right:8px;padding:4px 12px" onclick="selAll()">تحديد الكل</button></div>`}
 function tapT(id){const r=rec(id,cd);
  if(!r){const k=String(id);if(selA.has(k))selA.delete(k);else selA.add(k);render();return}
  if(r.a=='ok'&&r.d!='early'){S.att=S.att.filter(x=>x!==r);save();render();ack('تم إلغاء تسجيل الحضور');return}
