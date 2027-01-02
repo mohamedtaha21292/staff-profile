@@ -1705,13 +1705,13 @@ function greetBox(){
  const itBox=c.c?'<div class="g2c">'+it+'</div>':it;
  return`<div class="gbox"><div class="bh" style="color:#6d5bd0">🎁 كارت المعايدة والرسائل الجاهزة</div>${grpBoxes(gcat,'p',null,['w'],['fun','dua'])}<div class="pnl ${m.g}"><div class="bh">${esc(m.t)}</div>${subs}${itBox}</div></div>`}
 function tmSuggest(){const d=tmD();d.seed=(d.seed||0)+1;const base=Math.floor(Date.now()/86400000)+d.seed*5;
- const keys=['mot','dua','cmt','tip','team','qs','sm','comm','adk','time','lead','prob','dev','fun'];
+ const keys=['mot','cmt','tip','team','qs','comm','time','lead','prob','dev','fun'];
  const k=keys[base%keys.length],all=[];CT[k].s.forEach(s=>s.i.forEach((x,n)=>all.push(k+'.'+s.k+'.'+n)));
  d.ids=[all[(base*7+d.seed)%all.length]];save();tmc=k;tmsub='';render();toast('✓ تم اقتراح رسالة واحدة')}
 function itemById(id){const p=id.split('.'),cat=CT[p[0]];if(!cat)return null;const s=cat.s.find(z=>z.k==p[1]);return s&&s.i[+p[2]]?{c:p[0],s,x:s.i[+p[2]]}:null}
 function itemText(x){return x[0]+(x[1]?'\n📚 '+x[1]+(x[2]?' ('+x[2]+')':''):'')}
 function itemBtn(id,x,on,fn,cmp){const t=x[0]||'';const mm=cmp?t.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*([\s\S]*)$/u):null;const head=mm?`<span style="flex:none">${mm[1]}</span><span style="flex:1">${esc(mm[2])}</span>`:`<div>${on?'✅ ':''}${esc(t)}</div>`;return`<button class="chip gch ${on?'on':''}" ${mm?'style="display:flex;gap:6px;align-items:flex-start;text-align:right"':''} onclick="${fn}('${id}')">${head}${x[1]?`<div class="gs">📚 ${esc(x[1])}${x[2]?' · '+esc(x[2]):''}</div>`:''}${x[3]?`<div class="gs">💡 ${esc(x[3])}</div>`:''}</button>`}
-let gcat='team',gsub='',tmc='dua',tmsub='';
+let gcat='team',gsub='',tmc='team',tmsub='';
 const GC=['eid','dua','sm','adk'];
 function insC(id){const o=itemById(id);if(!o)return;const v=mfree;const tt=itemText(o.x);mln(tt).forEach(l=>mskip.push(l));mfree=(v&&!v.endsWith('\n')?v+'\n':v)+tt+'\n';render();const a=$('mf');if(a){try{a.scrollIntoView({block:'center'})}catch(e){}}}
 function tmD(){if(!S.tmd)S.tmd={ids:[],free:'',wx:false,seed:0};return S.tmd}
@@ -1723,21 +1723,21 @@ function tmCompile(){
  const d=tmD(),by={};d.ids.forEach(id=>{const o=itemById(id),k=tmKey(id);if(o&&k)(by[k]=by[k]||[]).push(o.x)});
  const L=['🏥 مستشفى العربي – قسم المناظير','📅 '+AR(D(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}),'━━━━━━━━━━━━'];
  if((d.to||[]).length)L.splice(2,0,'👥 إلى: '+d.to.map(nmo).join('، '));
- TMC.forEach(m=>{const a=by[m.k];if(!a)return;L.push('',m.h);a.forEach(x=>L.push((a.length>1?'• ':'')+itemText(x)))});
+ TMC.forEach(m=>{const a=by[m.k];if(!a||m.g=='r')return;L.push('',m.h);a.forEach(x=>L.push((a.length>1?'• ':'')+itemText(x)))});
  
  if((d.free||'').trim())L.push('','📝 '+d.free.trim());
  L.push('','━━━━━━━━━━━━','H.N. Endoscopy','MR. Mohamed Taha');return L.join('\n')}
-function tmCount(){const d=tmD();return d.ids.length+((d.free||'').trim()?1:0)}
+function tmCount(){const d=tmD();const c=d.ids.filter(id=>{const o=itemById(id);const z=o&&TMC.find(x=>x.from.includes(o.c));return z&&z.g!=='r'}).length;return c+((d.free||'').trim()?1:0)}
 function tmBanner(){return`<div class="card" onclick="tab='tm';render();window.scrollTo(0,0)" style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:30px">📨</span><div style="flex:1"><b>Daily Team Message</b><div class="sub">جهّز رسالة اليوم وشاركها مع جروب الزملاء</div></div><span class="ar2">‹</span></div>`}
 function tmView(){
- const d=tmD(),m=TMC.find(z=>z.k==tmc)||TMC[0],all=tmSubs(m),ids=new Set(d.ids);
+ const d=tmD(),m=TMC.find(z=>z.k==tmc&&z.g=='w')||TMC.find(z=>z.g=='w')||TMC[0],all=tmSubs(m),ids=new Set(d.ids);
  const cnt=k=>d.ids.filter(id=>tmKey(id)==k).length;
  const subs=all.length>1?`<div class="pl2"><button class="chip ${!tmsub?'on':''}" onclick="tmsub='';render()">الكل</button>${all.map(z=>`<button class="chip ${tmsub==z.c+'.'+z.s.k?'on':''}" onclick="tmsub='${z.c}.${z.s.k}';render()">${esc(z.s.t)}</button>`).join('')}</div>`:'';
  let it='';all.forEach(z=>{if(!tmsub||tmsub==z.c+'.'+z.s.k)z.s.i.forEach((x,n)=>{const id=z.c+'.'+z.s.k+'.'+n;it+=itemBtn(id,x,ids.has(id),'tmTog')})});
  const n=tmCount();
  return`<div class="card" style="display:flex;align-items:center;gap:10px"><span style="font-size:30px">📨</span><div style="flex:1"><b style="font-size:18px">Daily Team Message</b><div class="sub">اجمع محتوى اليوم في رسالة واحدة وشاركها مع جروب الزملاء</div></div></div>
  <div class="card"><div class="row"><button class="btn sm" style="margin:0" onclick="tmSuggest()">🎲 اقترح رسالة اليوم</button></div><div class="sub" style="margin-top:6px">اضغط على أي بند يتضاف للرسالة (ضغطة تانية تشيله). كل يوم جرّب «اقترح» لرسالة مختلفة.</div></div>
-  <div class="card">${grpBoxes(tmc,'t',cnt)}<div class="pnl ${m.g}"><div class="bh">${esc(m.t)}</div>${subs}${it}</div></div>
+  <div class="card">${grpBoxes(tmc,'t',cnt,['w'])}<div class="pnl ${m.g}"><div class="bh">${esc(m.t)}</div>${subs}${it}</div></div>
  ${tmToCard()}
  <div class="card"><div class="q" style="margin-top:0">📝 ملاحظة إضافية (اختياري)</div><textarea id="tmf" rows="3" placeholder="اكتب أي كلام تزوده في الرسالة..." oninput="tmD().free=this.value;save();$('tmp').textContent=tmCompile()">${esc(d.free||'')}</textarea></div>
  <div class="card"><div class="q" style="margin-top:0">👀 معاينة الرسالة</div><div class="nt" id="tmp" style="line-height:1.9">${esc(tmCompile())}</div></div>
@@ -1769,7 +1769,7 @@ async function mkTeamImg(){
  const wrap=(t,f,mw)=>{sc.font=f;const out=[];String(t).split('\n').forEach(par=>{let cur='';par.split(' ').forEach(w=>{const tt=cur?cur+' '+w:w;if(sc.measureText(tt).width>mw&&cur){out.push(cur);cur=w}else cur=tt});out.push(cur)});return out};
  const by={};d.ids.forEach(id=>{const o=itemById(id),k=tmKey(id);if(o&&k)(by[k]=by[k]||[]).push(o.x)});
  const boxes=[];
- TMC.forEach(m=>{const a=by[m.k];if(a)boxes.push({h:m.h,c:TMCOL[m.k],it:a.map(x=>({t:x[0],s:x[1]?'📚 '+x[1]+(x[2]?' ('+x[2]+')':''):''}))})});
+ TMC.forEach(m=>{const a=by[m.k];if(a&&m.g!=='r')boxes.push({h:m.h,c:TMCOL[m.k],it:a.map(x=>({t:x[0],s:x[1]?'📚 '+x[1]+(x[2]?' ('+x[2]+')':''):''}))})});
  if((d.free||'').trim())boxes.push({h:'📝 ملاحظة',c:TMCOL.nt,it:[{t:d.free.trim(),s:''}]});
  boxes.forEach(b=>{b.it.forEach(i=>{i.tl=wrap(i.t,'400 27px '+FF,IW);i.sl=i.s?wrap(i.s,'400 21px '+FF,IW):[]});b.hh=58;b.h2=b.hh+16+b.it.reduce((s,i)=>s+i.tl.length*44+i.sl.length*32+18,0)});
  const to=(d.to||[]).map(nmo).filter(Boolean),tl=to.length?wrap('👥 موجّه إلى: '+to.join('، '),'600 26px '+FF,IW):[],toH=tl.length?tl.length*40+30:0;
